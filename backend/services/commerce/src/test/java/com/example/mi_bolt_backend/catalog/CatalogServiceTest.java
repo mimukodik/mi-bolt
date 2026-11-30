@@ -81,6 +81,8 @@ class CatalogServiceTest {
 		List<ProductVariant> variants = List.of(
 				variant("probe-phone--alpha--128", "alpha-128", "alpha", 128, 100000, 0),
 				variant("probe-phone--beta--128", "beta-128", "beta", 128, 200000, 5));
+		variants.get(0).setColor(colours.get(0));
+		variants.get(1).setColor(colours.get(1));
 		out.add(createProduct("probe-phone", "Probe", "Phone",
 				LocalDate.parse("2025-01-01"), 1, 50, false, true,
 				List.of("probe highlight"), colours, variants));
@@ -128,6 +130,7 @@ class CatalogServiceTest {
 	void featuredOfferRemainsConsistentWhenTheClockPassesItsEnd() {
 		List<Product> products = buildProbePhone();
 		Product product = products.getFirst();
+		product.setFeatured(true);
 		product.setPromotionEnabled(true);
 		product.setPromotionStartsAt(OffsetDateTime.parse("2026-10-30T00:00Z"));
 		OffsetDateTime end = OffsetDateTime.parse("2026-11-02T00:00Z");
