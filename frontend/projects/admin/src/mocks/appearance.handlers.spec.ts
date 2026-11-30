@@ -74,6 +74,16 @@ describe('appearance mock parity', () => {
     expect(await (await fetch(path)).json()).toEqual({ enabled: false, version: 0 });
   });
 
+  it('advances the Christmas version on the first save of the disabled default', async () => {
+    setup();
+
+    const first = await write({ enabled: false }, '"0"', christmasPath);
+    expect(first.status).toBe(200);
+    expect(first.headers.get('ETag')).toBe('"1"');
+    expect((await write({ enabled: false }, '"0"', christmasPath)).status).toBe(412);
+    expect((await write({ enabled: false }, '"1"', christmasPath)).headers.get('ETag')).toBe('"1"');
+  });
+
   it('applies only one of two Christmas writes using the same version', async () => {
     setup();
     const first = {

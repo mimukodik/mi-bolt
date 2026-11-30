@@ -97,7 +97,9 @@ function campaignHandlers(db: MockDb, campaign: keyof MockDb['appearances']): Ht
         });
       const normalizedStart = start === null ? null : `${toUtcInput(start)}Z`;
       const normalizedEnd = end === null ? null : `${toUtcInput(end)}Z`;
+      const firstChristmasSave = campaign === 'christmas' && current.version === 0;
       const changed =
+        firstChristmasSave ||
         enabled !== current.enabled ||
         (start === null ? null : timestampKey(start)) !==
           (current.startsAt === null || current.startsAt === undefined

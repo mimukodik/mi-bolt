@@ -119,11 +119,11 @@ Two independent version schemes:
   a missing or blank `If-Match` is 428 `PRECONDITION_REQUIRED`, another
   version is 412 `PRODUCT_VERSION_CONFLICT`.
 
-- Halloween decoration settings use their own singleton JPA version.
-  `HalloweenAppearanceService` locks the row before checking the quoted
+- Each campaign's decoration settings have their own JPA version.
+  `AppearanceService` locks the campaign row before checking the quoted
   `If-Match`: missing is 428 `PRECONDITION_REQUIRED`, stale or malformed is
   412 `APPEARANCE_VERSION_CONFLICT`.
-  Source: `backend/services/commerce/src/main/java/com/example/mi_bolt_backend/catalog/HalloweenAppearanceService.java` ("private static void expectVersion").
+  Source: `backend/services/commerce/src/main/java/com/example/mi_bolt_backend/catalog/AppearanceService.java` ("private static void expectVersion").
 
 ## Idempotency keys
 

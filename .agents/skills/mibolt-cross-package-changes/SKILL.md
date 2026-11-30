@@ -76,7 +76,7 @@ skill.
 
 - **The contract is the source of truth.** `contracts/commerce/openapi.yaml`
   is the OpenAPI document, whose `openapi` and `info.version` keys carry its versions, with twelve tags
-  (`contracts/commerce/openapi.yaml`, "- name: Catalog") and 37 operations, 20 for the shop
+  (`contracts/commerce/openapi.yaml`, "- name: Catalog") and 39 operations, 20 for the shop
   and 19 for the admin. Where a document and the spec disagree the spec wins,
   and neither side may add an endpoint, field or status code the spec lacks
   (`contracts/commerce/kommunikacio.md`, "Source of truth").
@@ -405,7 +405,7 @@ decisions `backend/docs/decisions/0001-openapi-generator-and-discriminator-worka
 Update this skill and its references in the same change as any of these:
 
 - the tags in `contracts/commerce/openapi.yaml` ("- name: Catalog"), or the operation counts
-  (37, 20 and 17);
+  (39, 20 and 19);
 - `frontend/ng-openapi-gen.json` or `frontend/ng-openapi-gen.admin.json`;
 - the `api:*` and `fixtures:catalog*` scripts in `frontend/package.json` ("scripts"),
   or the root tasks behind `mise run api:generate`, `mise run api:drift` and
