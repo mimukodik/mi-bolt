@@ -171,6 +171,74 @@ paths:
           $ref: '#/components/responses/PreconditionRequired'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /admin/christmas-appearance:
+    get:
+      operationId: getChristmasAppearance
+      tags:
+      - AdminCampaignSettings
+      summary: Read the independent Christmas decoration schedule
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: Effective settings. Deployment defaults apply until the first admin save.
+          headers:
+            ETag:
+              $ref: '#/components/headers/AppearanceETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChristmasAppearance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      operationId: updateChristmasAppearance
+      tags:
+      - AdminCampaignSettings
+      summary: Replace the Christmas decoration schedule
+      description: Enabled settings require both dates and startsAt before endsAt. A failed write preserves saved settings. Missing If-Match is 428; stale or malformed is 412 APPEARANCE_VERSION_CONFLICT.
+      security:
+      - adminSession: []
+      parameters:
+      - $ref: '#/components/parameters/AppearanceIfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChristmasAppearanceInput'
+      responses:
+        '200':
+          description: Saved settings and their new version.
+          headers:
+            ETag:
+              $ref: '#/components/headers/AppearanceETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChristmasAppearance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          description: Stale or malformed version. Code APPEARANCE_VERSION_CONFLICT with params.expected and params.received.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /products:
     get:
       operationId: listProducts
@@ -2066,6 +2134,40 @@ components:
           format: date-time
       description: Replacement decoration settings. Dates may be absent or null when disabled. Enabled requires both dates and startsAt before endsAt. Timestamps must be exactly representable at PostgreSQL microsecond precision; finer instants receive 422 DATETIME_PRECISION.
     HalloweenAppearance:
+      type: object
+      additionalProperties: false
+      required:
+      - enabled
+      - version
+      properties:
+        enabled:
+          type: boolean
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+    ChristmasAppearanceInput:
+      type: object
+      additionalProperties: false
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+      description: Replacement decoration settings. Dates may be absent or null when disabled. Enabled requires both dates and startsAt before endsAt. Timestamps must be exactly representable at PostgreSQL microsecond precision; finer instants receive 422 DATETIME_PRECISION.
+    ChristmasAppearance:
       type: object
       additionalProperties: false
       required:

@@ -1,16 +1,18 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, validate } from '@angular/forms/signals';
 import type { TreeValidationResult } from '@angular/forms/signals';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import type { HalloweenAppearance } from '../../api/generated/models/halloween-appearance';
+import { budapestTime } from '../../core/budapest-time';
 import { toUtcInput, utcTimestampKey } from '../../core/utc-timestamp';
 import { ControlError } from '../../shared/forms/control-error';
 import { MESSAGES } from '../../shared/forms/messages';
 import { toServerErrors } from '../../shared/forms/server-errors';
 import { SubmitAttempt } from '../../shared/forms/submit-attempt';
+import { APPEARANCE_CAMPAIGN } from './appearance-campaign';
+import type { Appearance } from './appearance-campaign';
 import { AppearanceStore } from './appearance.store';
 
 interface AppearanceFormModel {
@@ -18,7 +20,7 @@ interface AppearanceFormModel {
   startsAt: string;
   endsAt: string;
 }
-function modelOf(value: HalloweenAppearance): AppearanceFormModel {
+function modelOf(value: Appearance): AppearanceFormModel {
   return {
     enabled: value.enabled,
     startsAt:
@@ -30,13 +32,25 @@ function modelOf(value: HalloweenAppearance): AppearanceFormModel {
 @Component({
   selector: 'adm-appearance-page',
   templateUrl: './appearance-page.html',
-  imports: [FormField, MatButton, MatCheckbox, MatFormField, MatInput, MatLabel, ControlError],
+  imports: [
+    FormField,
+    MatButton,
+    MatCheckbox,
+    MatFormField,
+    MatHint,
+    MatInput,
+    MatLabel,
+    ControlError,
+  ],
   providers: [AppearanceStore, SubmitAttempt],
 })
 export class AppearancePage {
+  protected readonly campaign = inject(APPEARANCE_CAMPAIGN);
   protected readonly store = inject(AppearanceStore);
   protected readonly attempt = inject(SubmitAttempt);
   readonly model = signal<AppearanceFormModel>({ enabled: false, startsAt: '', endsAt: '' });
+  protected readonly budapestStart = computed(() => budapestTime(this.model().startsAt));
+  protected readonly budapestEnd = computed(() => budapestTime(this.model().endsAt));
   readonly status = signal<'idle' | 'saved' | 'conflict' | 'failed' | 'refreshed'>('idle');
   readonly form = form(this.model, (path) => {
     for (const field of [path.startsAt, path.endsAt]) {

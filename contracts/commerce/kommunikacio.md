@@ -348,20 +348,20 @@ a referenciaár és az árrögzítési pont üzleti döntése a BOLT-6 tervében
 
 ## Independent shop decoration schedules
 
-Halloween decoration uses its own persisted singleton settings and runs
-independently of product sale dates. `GET /admin/halloween-appearance` reads `enabled`, optional nullable
-`startsAt` and `endsAt`, and `version`, initially disabled with no dates and
-version 0. `PUT /admin/halloween-appearance` replaces them using the quoted
-ETag in `If-Match`. Missing headers return 428 `PRECONDITION_REQUIRED`; stale
+Halloween and Christmas have separate persisted schedules and run independently
+of product sale dates. `GET /admin/halloween-appearance` and
+`GET /admin/christmas-appearance` read `enabled`, optional nullable `startsAt`
+and `endsAt`, and `version`. Each starts at version 0. A PUT to the matching
+endpoint replaces the schedule using its quoted ETag in `If-Match`. Missing
+headers return 428 `PRECONDITION_REQUIRED`; stale
 or malformed headers return 412 `APPEARANCE_VERSION_CONFLICT`, with
 `params.expected` and `params.received`. Invalid schedules return 422
 `VALIDATION_FAILED` with `/startsAt` or `/endsAt` field pointers, and failures
 preserve the saved settings. Enabled requires both dates and start before end.
 
-Christmas decoration uses a separate server schedule and is disabled by
-default. To enable it, set `MIBOLT_APPEARANCE_CHRISTMAS_ENABLED` and provide
-ISO offset date-times in `MIBOLT_APPEARANCE_CHRISTMAS_STARTS_AT` and
-`MIBOLT_APPEARANCE_CHRISTMAS_ENDS_AT`. The start must precede the end.
+Before the first Christmas save, the effective schedule comes from
+`MIBOLT_APPEARANCE_CHRISTMAS_*` and defaults to disabled. A successful save
+sets the effective schedule for subsequent reads, including an explicit disable.
 
 The demo-gated `GET /shop-appearance` returns `halloweenActive`, `christmasActive`,
 `serverTime` and optional nullable `nextChangeAt`. Each decoration is active for

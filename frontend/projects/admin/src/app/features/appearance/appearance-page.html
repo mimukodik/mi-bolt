@@ -1,8 +1,8 @@
 <section class="mx-auto max-w-3xl p-6">
-  <h1>Halloween megjelenés</h1>
+  <h1>{{ campaign.title }}</h1>
   <p>
-    A lila–narancs dekoráció saját időszakban jelenik meg. Ez nem módosítja a termékek akciós árait
-    vagy azok időzítését.
+    Itt állíthatod be a dekoráció időszakát. A termékakciók árait és időzítését a Termékek menüben
+    szerkesztheted.
   </p>
   <p>
     Időzóna: <strong>UTC</strong>. A kezdés pillanatától a lejáratig aktív; lejáratkor automatikusan
@@ -17,15 +17,25 @@
   }
   @if (store.stored() !== null) {
     <form class="flex flex-col gap-4" (submit)="onSubmit($event)">
-      <mat-checkbox [formField]="form.enabled">Halloween-dekoráció engedélyezve</mat-checkbox>
-      <mat-form-field>
+      <mat-checkbox [formField]="form.enabled">{{ campaign.decoration }} engedélyezve</mat-checkbox>
+      <mat-form-field subscriptSizing="dynamic">
         <mat-label>Kezdés (UTC)</mat-label>
-        <input matInput placeholder="2026-10-30T18:00:00" [formField]="form.startsAt" />
+        <input matInput placeholder="ÉÉÉÉ-HH-NNTóó:pp:mm" [formField]="form.startsAt" />
+        @if (budapestStart(); as localStart) {
+          <mat-hint>
+            Budapest · <time [attr.datetime]="`${model().startsAt}Z`">{{ localStart }}</time>
+          </mat-hint>
+        }
       </mat-form-field>
       <adm-control-error errorId="appearance-start-error" [field]="form.startsAt" />
-      <mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
         <mat-label>Lejárat (UTC)</mat-label>
-        <input matInput placeholder="2026-11-01T00:00:00" [formField]="form.endsAt" />
+        <input matInput placeholder="ÉÉÉÉ-HH-NNTóó:pp:mm" [formField]="form.endsAt" />
+        @if (budapestEnd(); as localEnd) {
+          <mat-hint>
+            Budapest · <time [attr.datetime]="`${model().endsAt}Z`">{{ localEnd }}</time>
+          </mat-hint>
+        }
       </mat-form-field>
       <adm-control-error errorId="appearance-end-error" [field]="form.endsAt" />
       @if (status() === 'conflict') {

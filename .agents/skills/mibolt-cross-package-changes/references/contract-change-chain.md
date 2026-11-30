@@ -138,7 +138,7 @@ no consumer, and an error code is searched with the `enum` kind.
    `frontend/tests/contract/sdk-split.spec.ts` ("every admin operationId is exported by the admin functions module") reports the admin
    functions module missing it, besides what `SKILL.md`, "What fails when a step
    is skipped", lists.
-3. **Counts.** 17 admin operations are pinned at
+3. **Counts.** 19 admin operations are pinned at
    `frontend/tests/contract/sdk-split.spec.ts` ("sdk-split: tag lists and admin coverage") and
    `frontend/tests/contract/sdk-split.spec.ts` ("every admin operationId is exported by the admin functions module"), and stated in
    `frontend/tests/contract/admin-tags.ts` ("shared list of admin-tagged operations").

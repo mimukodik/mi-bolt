@@ -1,8 +1,16 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import type { LoadChildren, Route, Routes } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { vi } from 'vitest';
+
+import { provideApiConfiguration } from './api/generated/api-configuration';
+import type { AdminUser } from './api/generated/models/admin-user';
+import { AdminSession } from './core/auth/admin-session';
 
 import { ShellComponent } from './layout/shell.component';
 import { OverviewComponent } from './features/overview/overview.component';
@@ -141,6 +149,70 @@ describe('admin routes', () => {
     for (const c of all) {
       expect(c).toBeDefined();
     }
+  });
+});
+
+describe('seasonal appearance navigation', () => {
+  it('opens separate settings from the signed-in menu and reloads on return', async () => {
+    const current = signal<AdminUser>({
+      id: 'test-admin',
+      username: 'admin',
+      createdAt: '2026-01-01T00:00:00Z',
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApiConfiguration('/api/v1'),
+        { provide: AdminSession, useValue: { current } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    const http = TestBed.inject(HttpTestingController);
+    const halloween = {
+      enabled: false,
+      startsAt: '2026-10-30T18:00:00Z',
+      endsAt: '2026-11-02T06:00:00Z',
+      version: 4,
+    };
+    await harness.navigateByUrl('/megjelenes');
+    http.expectOne({ method: 'GET', url: '/api/v1/admin/halloween-appearance' }).flush(halloween);
+    await harness.fixture.whenStable();
+    expect(shellInner(harness)?.querySelector('h1')?.textContent).toBe('Halloween megjelenés');
+
+    const christmasLink = harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
+      'a[href$="/karacsonyi-megjelenes"]',
+    );
+    expect(christmasLink?.textContent.trim()).toBe('Karácsonyi megjelenés');
+    christmasLink?.click();
+    await vi.waitFor(() => {
+      http.expectOne({ method: 'GET', url: '/api/v1/admin/christmas-appearance' }).flush({
+        enabled: true,
+        startsAt: '2026-12-01T18:00:00Z',
+        endsAt: '2027-01-07T06:00:00Z',
+        version: 1,
+      });
+    });
+    await harness.fixture.whenStable();
+    expect(shellInner(harness)?.querySelector('h1')?.textContent).toBe('Karácsonyi megjelenés');
+    expect(
+      shellInner(harness)?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked,
+    ).toBe(true);
+    expect(shellInner(harness)?.querySelector('time')?.textContent).toContain('19:00:00');
+
+    const halloweenLink =
+      harness.routeNativeElement?.querySelector<HTMLAnchorElement>('a[href$="/megjelenes"]');
+    halloweenLink?.click();
+    await vi.waitFor(() => {
+      http.expectOne({ method: 'GET', url: '/api/v1/admin/halloween-appearance' }).flush(halloween);
+    });
+    await harness.fixture.whenStable();
+    expect(shellInner(harness)?.querySelector('h1')?.textContent).toBe('Halloween megjelenés');
+    expect(
+      shellInner(harness)?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked,
+    ).toBe(false);
+    http.verify();
   });
 });
 

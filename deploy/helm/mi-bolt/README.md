@@ -24,11 +24,11 @@ an existing TLS Secret named by `ingress.tlsSecretName`, and any needed image
 pull Secret listed under `imagePullSecrets`. The namespace, database, Secrets,
 and DNS record are platform responsibilities.
 
-The Christmas appearance is disabled by default. After the appearance period is
-confirmed, set `commerce.christmas.enabled` to `true` and supply `startsAt` and
-`endsAt` under `commerce.christmas`. Use ISO 8601 timestamps with an explicit UTC
-offset. The start is inclusive and the end is exclusive. Schedule the promoted
-products and set their prices separately in the admin.
+Schedule the Christmas appearance in the admin. Before the first admin save,
+`commerce.christmas` defines the initial schedule and defaults to disabled.
+When enabling this deployment default, supply `startsAt` and `endsAt` as
+ISO 8601 timestamps with an explicit UTC offset. The start is inclusive and
+the end is exclusive. The admin saves promoted product prices independently.
 
 Supply both image repositories and full `sha256:` digests. `candidate.id` is a
 Kubernetes label; `candidate.headCommit` is the tested PR head.

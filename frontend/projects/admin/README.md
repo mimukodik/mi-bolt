@@ -6,7 +6,7 @@ standalone, Angular Material with the `azure-blue` theme, Hungarian locale
 (`hu-HU`), `HttpClient` on the XHR backend. It is served under `/admin/` and
 built into `dist/admin`. It has the sign-in page, the shell (side navigation
 and the account menu, loaded with its route) and the Áttekintés, Termékek
-(list and product editor) and Adminok screens.
+(list and product editor), Halloween megjelenés, Karácsonyi megjelenés and Adminok screens.
 
 ## Commands
 
@@ -20,6 +20,14 @@ and the account menu, loaded with its route) and the Áttekintés, Termékek
 
 `npm start` (`ng serve`) still serves the shop, and `ng build` still builds it;
 the admin application has its own targets.
+
+## Seasonal appearance
+
+Open **Halloween megjelenés** or **Karácsonyi megjelenés** in the side navigation.
+Each has its own enable switch and start and end timestamps. Enter the schedule
+in UTC. The form shows the equivalent Budapest time below each valid timestamp.
+To disable a campaign, clear its enable switch and save. Product promotions are
+managed separately in the product editor.
 
 ## Mock backend
 

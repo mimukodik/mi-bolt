@@ -44,8 +44,8 @@ done; it owns the full check matrix, which this skill does not repeat.
   (`frontend/angular.json`, "baseHref"), dev server on port 4220 (`frontend/angular.json`, "4220"),
   Hungarian UI copy, `LOCALE_ID` `hu-HU`. The routes are `/bejelentkezes` (sign-in),
   `/attekintes` (the Áttekintés overview, which its component calls the dashboard), `/termekek`,
-  `/termekek/uj`, `/termekek/:productId`, `/megjelenes` and `/adminok`; the page to return to after sign-in
-  travels in the `vissza` query parameter.
+  `/termekek/uj`, `/termekek/:productId`, `/megjelenes`, `/karacsonyi-megjelenes` and `/adminok`.
+  The page to return to after sign-in travels in the `vissza` query parameter.
 - **Its own client.** `AdminApi` is generated into
   `frontend/projects/admin/src/app/api/generated/` from the same contract as the shop SDK,
   restricted to the `AdminAuth`, `AdminUsers`, `AdminProducts` `AdminMedia` and `AdminCampaignSettings` tags
@@ -402,12 +402,14 @@ only when a cited name no longer occurs anywhere in the cited file or skill, so 
 section that kept its name and changed what it says: reread each section this skill or its
 references cite from what was edited, against what they use it for.
 
-## Independent Halloween appearance
+## Seasonal appearance
 
-`frontend/projects/admin/src/app/features/appearance/appearance.routes.ts` loads the
-`/megjelenes` screen. `AppearanceStore` reads and saves the separate enabled/start/end
-settings under If-Match, while `AppearancePage` keeps its UTC draft on 422 and 412.
-Refreshing a conflicting version preserves the draft and shows the current server values;
-only a subsequent explicit save overwrites them. `frontend/projects/admin/src/mocks/appearance.handlers.ts`
-answers the same operations with the shared `MockDb.appearance` singleton. Decoration
-scheduling does not change product promotion windows or prices.
+`frontend/projects/admin/src/app/features/appearance/appearance.routes.ts` loads
+`/megjelenes` (Halloween) and `/karacsonyi-megjelenes` (Christmas). Each route provides
+its own campaign API operations. `AppearanceStore` reads and saves the campaign's
+enable switch and timestamps under If-Match. `AppearancePage` keeps its UTC draft
+on 422 and 412, with Budapest time shown beside valid inputs. Refreshing a
+conflicting version preserves the draft and shows the current server values.
+Only a subsequent explicit save overwrites those values.
+`frontend/projects/admin/src/mocks/appearance.handlers.ts` answers both endpoints
+with separate settings and versions in `MockDb.appearances`.

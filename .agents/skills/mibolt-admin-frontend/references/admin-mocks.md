@@ -41,7 +41,8 @@ The admin's own mock backend in `frontend/projects/admin/src/mocks/` and the uni
 
 - `MockDb` (`frontend/projects/admin/src/mocks/db.ts`, "export interface MockDb") is the whole
   state: the admins, the signed-in admin's id, the current XSRF token, the products by id, the next
-  product id, the images and the scenario. It lives in the tab's memory, so a reload resets it.
+  product id, the appearance settings for each campaign, the images and the scenario. It lives in
+  the tab's memory, so a reload resets it.
   Handlers read and write these fields and never change the shape.
 - `seedCatalog()` (`frontend/projects/admin/src/mocks/seed.ts`, "export function seedCatalog") reads
   `data/catalog/catalog.json` directly (`frontend/projects/admin/src/mocks/seed.ts`, "import
@@ -56,9 +57,10 @@ The admin's own mock backend in `frontend/projects/admin/src/mocks/` and the uni
     'empty-catalog'");
   - `list-error`: the product list answers 503
     (`frontend/projects/admin/src/mocks/products-read.handlers.ts`, "db.scenario === 'list-error'");
-  - `save-conflict`: every product PUT answers 412, while archive and restore are unaffected
-    (`frontend/projects/admin/src/mocks/products-write.handlers.ts`, "db.scenario ===
-    'save-conflict'");
+  - `save-conflict`: product and seasonal appearance PUTs answer 412. Product archive and
+    restore are unaffected (`frontend/projects/admin/src/mocks/products-write.handlers.ts`,
+    "db.scenario === 'save-conflict'" and
+    `frontend/projects/admin/src/mocks/appearance.handlers.ts`, "db.scenario === 'save-conflict'");
   - `upload-error`: the image upload answers 503
     (`frontend/projects/admin/src/mocks/media.handlers.ts`, "db.scenario === 'upload-error'").
 
@@ -80,6 +82,8 @@ literal read from the brief") pin answers taken from the backend.
   key is a 400.
 - `frontend/projects/admin/src/mocks/products-write.handlers.ts`: create, replace, archive and
   restore.
+- `frontend/projects/admin/src/mocks/appearance.handlers.ts`: read and save the independent Halloween
+  and Christmas settings. Each has its own version and ETag.
 - `frontend/projects/admin/src/mocks/media.handlers.ts`: upload and read. An upload is stored under
   the SHA-256 of its bytes, its type is read from the bytes rather than the declared type, and
   the limit is 1 MB.

@@ -36,6 +36,14 @@
         >Halloween megjelenés</a
       >
       <a
+        #rlaKaracsony="routerLinkActive"
+        mat-list-item
+        routerLink="/karacsonyi-megjelenes"
+        routerLinkActive
+        [activated]="rlaKaracsony.isActive"
+        >Karácsonyi megjelenés</a
+      >
+      <a
         #rlaAdminok="routerLinkActive"
         mat-list-item
         routerLink="/adminok"

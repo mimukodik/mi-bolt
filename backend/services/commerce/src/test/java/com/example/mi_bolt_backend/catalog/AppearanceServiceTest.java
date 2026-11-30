@@ -16,29 +16,31 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.example.mi_bolt_backend.api.model.HalloweenAppearanceInput;
 import com.example.mi_bolt_backend.api.model.FieldError;
 import com.example.mi_bolt_backend.api.model.ShopAppearance;
+import com.example.mi_bolt_backend.catalog.AppearanceService.Schedule;
+import com.example.mi_bolt_backend.catalog.AppearanceService.Season;
 import com.example.mi_bolt_backend.problem.DomainException;
 import com.example.mi_bolt_backend.problem.ErrorCode;
 
-class HalloweenAppearanceServiceTest {
+class AppearanceServiceTest {
 	private static final OffsetDateTime START = OffsetDateTime.parse("2026-10-25T18:00:00Z");
 	private static final OffsetDateTime END = OffsetDateTime.parse("2026-11-02T08:00:00Z");
-	private HalloweenAppearanceRepository repository;
-	private HalloweenAppearanceSettings settings;
+	private AppearanceRepository repository;
+	private AppearanceSettings settings;
 
 	@BeforeEach
 	void setUp() {
-		repository = mock(HalloweenAppearanceRepository.class);
-		settings = new HalloweenAppearanceSettings();
-		when(repository.findById(1L)).thenReturn(Optional.of(settings));
-		when(repository.lockSettings()).thenReturn(Optional.of(settings));
+		repository = mock(AppearanceRepository.class);
+		settings = new AppearanceSettings();
+		when(repository.findById(Season.HALLOWEEN.id())).thenReturn(Optional.of(settings));
+		when(repository.findById(Season.CHRISTMAS.id())).thenReturn(Optional.of(new AppearanceSettings()));
+		when(repository.lockSettings(Season.HALLOWEEN.id())).thenReturn(Optional.of(settings));
 	}
 
 	private ShopAppearanceService at(Instant instant) {
-		return new ShopAppearanceService(new HalloweenAppearanceService(repository),
-				Clock.fixed(instant, ZoneOffset.UTC), false, "", "");
+		return new ShopAppearanceService(new AppearanceService(repository, false, "", ""),
+				Clock.fixed(instant, ZoneOffset.UTC));
 	}
 
 	@Test
@@ -73,14 +75,14 @@ class HalloweenAppearanceServiceTest {
 
 	@Test
 	void enabledRequiresDatesAndStrictlyIncreasingRangeWithoutChangingSavedData() {
-		HalloweenAppearanceService service = new HalloweenAppearanceService(repository);
-		assertThatThrownBy(() -> service.replace(new HalloweenAppearanceInput(true), "\"0\""))
+		AppearanceService service = new AppearanceService(repository, false, "", "");
+		assertThatThrownBy(() -> service.replace(Season.HALLOWEEN, new Schedule(true, null, null), "\"0\""))
 				.isInstanceOfSatisfying(DomainException.class, error -> {
 					assertThat(error.code()).isEqualTo(ErrorCode.VALIDATION_FAILED);
 					assertThat(error.fieldErrors()).extracting(FieldError::getPath).containsExactly("/startsAt", "/endsAt");
 				});
 		for (OffsetDateTime endsAt : new OffsetDateTime[] {START, START.minusSeconds(1)}) {
-			assertThatThrownBy(() -> service.replace(new HalloweenAppearanceInput(true).startsAt(START).endsAt(endsAt), "\"0\""))
+			assertThatThrownBy(() -> service.replace(Season.HALLOWEEN, new Schedule(true, START, endsAt), "\"0\""))
 					.isInstanceOfSatisfying(DomainException.class, error ->
 							assertThat(error.fieldErrors()).extracting(FieldError::getPath).containsExactly("/endsAt"));
 		}
@@ -91,24 +93,24 @@ class HalloweenAppearanceServiceTest {
 
 	@Test
 	void disabledAllowsNoDatesAndValidReplacementReturnsSavedSettings() {
-		HalloweenAppearanceService service = new HalloweenAppearanceService(repository);
-		assertThat(service.replace(new HalloweenAppearanceInput(false), "\"0\"").getEnabled()).isFalse();
-		assertThat(service.read().getStartsAt()).isNull();
-		assertThat(service.replace(new HalloweenAppearanceInput(true).startsAt(START).endsAt(END), "\"0\"").getStartsAt())
+		AppearanceService service = new AppearanceService(repository, false, "", "");
+		assertThat(service.replace(Season.HALLOWEEN, new Schedule(false, null, null), "\"0\"").schedule().enabled()).isFalse();
+		assertThat(service.read(Season.HALLOWEEN).schedule().startsAt()).isNull();
+		assertThat(service.replace(Season.HALLOWEEN, new Schedule(true, START, END), "\"0\"").schedule().startsAt())
 				.isEqualTo(START);
-		assertThat(service.read().getVersion()).isZero();
-		assertThat(service.read().getEndsAt()).isEqualTo(END);
+		assertThat(service.read(Season.HALLOWEEN).version()).isZero();
+		assertThat(service.read(Season.HALLOWEEN).schedule().endsAt()).isEqualTo(END);
 	}
 
 	@Test
 	void missingAndMalformedAndStaleVersionsPreserveSettings() {
-		HalloweenAppearanceService service = new HalloweenAppearanceService(repository);
+		AppearanceService service = new AppearanceService(repository, false, "", "");
 		for (String header : new String[] {null, "", " "}) {
-			assertThatThrownBy(() -> service.replace(new HalloweenAppearanceInput(false), header))
+			assertThatThrownBy(() -> service.replace(Season.HALLOWEEN, new Schedule(false, null, null), header))
 					.isInstanceOfSatisfying(DomainException.class, error -> assertThat(error.code()).isEqualTo(ErrorCode.PRECONDITION_REQUIRED));
 		}
 		for (String header : new String[] {"bad", "0", "\"1\"", "*", "W/\"0\""}) {
-			assertThatThrownBy(() -> service.replace(new HalloweenAppearanceInput(false), header))
+			assertThatThrownBy(() -> service.replace(Season.HALLOWEEN, new Schedule(false, null, null), header))
 					.isInstanceOfSatisfying(DomainException.class, error -> assertThat(error.code()).isEqualTo(ErrorCode.APPEARANCE_VERSION_CONFLICT));
 		}
 		verify(repository, never()).flush();
@@ -116,12 +118,12 @@ class HalloweenAppearanceServiceTest {
 
 	@Test
 	void missingSingletonIsAServiceFailure() {
-		when(repository.findById(1L)).thenReturn(Optional.empty());
-		when(repository.lockSettings()).thenReturn(Optional.empty());
-		HalloweenAppearanceService service = new HalloweenAppearanceService(repository);
-		assertThatThrownBy(service::read).isInstanceOf(DomainException.class);
+		when(repository.findById(Season.HALLOWEEN.id())).thenReturn(Optional.empty());
+		when(repository.lockSettings(Season.HALLOWEEN.id())).thenReturn(Optional.empty());
+		AppearanceService service = new AppearanceService(repository, false, "", "");
+		assertThatThrownBy(() -> service.read(Season.HALLOWEEN)).isInstanceOf(DomainException.class);
 		assertThatThrownBy(at(START.toInstant())::shop).isInstanceOf(DomainException.class);
-		assertThatThrownBy(() -> service.replace(new HalloweenAppearanceInput(false), "\"0\""))
+		assertThatThrownBy(() -> service.replace(Season.HALLOWEEN, new Schedule(false, null, null), "\"0\""))
 				.isInstanceOf(DomainException.class);
 	}
 }

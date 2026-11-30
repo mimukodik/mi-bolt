@@ -75,6 +75,8 @@ screen loads lazily, and every title reads `<page> – MiBolt Admin`.
   - `attekintes` loads `frontend/projects/admin/src/app/features/overview/overview.routes.ts`;
   - `termekek` loads `frontend/projects/admin/src/app/features/products/products.routes.ts`: the
     list at `''`, create at `uj`, edit at `:productId`;
+  - `megjelenes` and `karacsonyi-megjelenes` load
+    `frontend/projects/admin/src/app/features/appearance/appearance.routes.ts` with separate campaign providers;
   - `adminok` loads `frontend/projects/admin/src/app/features/admins/admins.routes.ts`.
 - `**` redirects to `''`.
 

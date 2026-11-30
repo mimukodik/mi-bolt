@@ -4,6 +4,7 @@ import static com.example.mi_bolt_backend.test.ContractValidation.validAgainstCo
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -36,6 +37,7 @@ class ShopAppearanceApiTest {
 	private static final String CHRISTMAS_START = "2026-12-10T18:00:00Z";
 	private static final String CHRISTMAS_END = "2026-12-26T08:00:00Z";
 	private static final String HALLOWEEN_END = "2026-12-15T18:00:00Z";
+	private static final String CHRISTMAS_ADMIN = "/admin/christmas-appearance";
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -80,6 +82,54 @@ class ShopAppearanceApiTest {
 		doReturn(Instant.parse(CHRISTMAS_END)).when(clock).instant();
 		mockMvc.perform(get("/products").param("activePromotion", "true")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.items[0].priceMetadata.activePromotion").value(true));
+		expectAppearance(false, false, null);
+	}
+
+	@Test
+	void adminScheduleReplacesDeploymentDefaultsAndOnlyChangesChristmas() throws Exception {
+		AdminLogin.Signed signed = AdminLogin.signIn(mockMvc);
+		String start = "2026-12-04T17:00:00Z";
+		mockMvc.perform(get(CHRISTMAS_ADMIN)).andExpect(status().isUnauthorized());
+		mockMvc.perform(get(CHRISTMAS_ADMIN).with(signed)).andExpect(status().isOk())
+				.andExpect(validAgainstContract()).andExpect(header().string("ETag", "\"0\""))
+				.andExpect(jsonPath("$.startsAt").value(CHRISTMAS_START));
+		mockMvc.perform(put(CHRISTMAS_ADMIN).with(signed).header("If-Match", "\"0\"")
+				.contentType(MediaType.APPLICATION_JSON).content("""
+						{"enabled":true,"startsAt":"2026-12-04T18:00:00+01:00","endsAt":"2026-12-26T00:00:00+01:00"}
+						"""))
+				.andExpect(status().isOk()).andExpect(validAgainstContract())
+				.andExpect(header().string("ETag", "\"1\""));
+		entityManager.clear();
+
+		doReturn(Instant.parse(start).minusNanos(1)).when(clock).instant();
+		expectAppearance(false, false, start);
+		doReturn(Instant.parse(start)).when(clock).instant();
+		expectAppearance(false, true, "2026-12-25T23:00:00Z");
+		doReturn(Instant.parse("2026-12-25T23:00:00Z")).when(clock).instant();
+		expectAppearance(false, false, null);
+
+		mockMvc.perform(get("/admin/halloween-appearance").with(signed)).andExpect(status().isOk())
+				.andExpect(header().string("ETag", "\"0\"")).andExpect(jsonPath("$.enabled").value(false));
+		mockMvc.perform(put(CHRISTMAS_ADMIN).with(signed).header("If-Match", "\"0\"")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}"))
+				.andExpect(status().isPreconditionFailed())
+				.andExpect(jsonPath("$.code").value("APPEARANCE_VERSION_CONFLICT"));
+	}
+
+	@Test
+	void firstAdminSaveCanExplicitlyDisableAnActiveDeploymentDefault() throws Exception {
+		AdminLogin.Signed signed = AdminLogin.signIn(mockMvc);
+		doReturn(Instant.parse(CHRISTMAS_START)).when(clock).instant();
+		expectAppearance(false, true, CHRISTMAS_END);
+
+		mockMvc.perform(put(CHRISTMAS_ADMIN).with(signed).header("If-Match", "\"0\"")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
+				.andExpect(status().isUnprocessableContent()).andExpect(validAgainstContract());
+		expectAppearance(false, true, CHRISTMAS_END);
+		mockMvc.perform(put(CHRISTMAS_ADMIN).with(signed).header("If-Match", "\"0\"")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}"))
+				.andExpect(status().isOk()).andExpect(header().string("ETag", "\"1\""));
+		entityManager.clear();
 		expectAppearance(false, false, null);
 	}
 

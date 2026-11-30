@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0016-christmas-appearance
+      author: mi-bolt
+      comment: Add the independent Christmas schedule to the existing decoration table.
+      changes:
+        - addColumn:
+            tableName: halloween_appearance
+            columns:
+              - column:
+                  name: operator_managed
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+        - insert:
+            tableName: halloween_appearance
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 2
+              - column:
+                  name: enabled
+                  valueBoolean: false
+              - column:
+                  name: version
+                  valueNumeric: 0
+              - column:
+                  name: operator_managed
+                  valueBoolean: false

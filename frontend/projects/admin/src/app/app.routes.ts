@@ -31,7 +31,16 @@ export const routes: Routes = [
       {
         path: 'megjelenes',
         loadChildren: () =>
-          import('./features/appearance/appearance.routes').then((m) => m.APPEARANCE_ROUTES),
+          import('./features/appearance/appearance.routes').then(
+            (m) => m.HALLOWEEN_APPEARANCE_ROUTES,
+          ),
+      },
+      {
+        path: 'karacsonyi-megjelenes',
+        loadChildren: () =>
+          import('./features/appearance/appearance.routes').then(
+            (m) => m.CHRISTMAS_APPEARANCE_ROUTES,
+          ),
       },
       {
         path: 'adminok',
