@@ -25,6 +25,10 @@ commerce:
     repository: ""
     digest: ""
   existingSecret: ""
+  christmas:
+    enabled: false
+    startsAt: ""
+    endsAt: ""
   resources:
     requests:
       cpu: 250m

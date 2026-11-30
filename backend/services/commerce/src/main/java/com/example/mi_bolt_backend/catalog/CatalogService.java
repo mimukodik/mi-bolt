@@ -182,20 +182,21 @@ public class CatalogService {
 
 		List<Product> products = loadCatalogue();
 		products.sort(RECOMMENDED_PRODUCT_ORDER);
+		OffsetDateTime pricedAt = OffsetDateTime.now(clock);
 
 		List<Entry> all = new ArrayList<>();
 		for (Product p : products) {
-			all.addAll(buildEntriesForProduct(p, Filters.none()));
+			all.addAll(buildEntriesForProduct(p, Filters.none(), pricedAt));
 		}
 
 		filters.activePromotion = activePromotion;
-		List<Entry> filtered = filterEntries(all, filters);
+		List<Entry> filtered = filterEntries(all, filters, pricedAt);
 		List<Entry> displayed = new ArrayList<>();
 		for (Entry e : filtered) {
-			Entry picked = pickEntry(e.product, e.storage, filters, null);
+			Entry picked = pickEntry(e.product, e.storage, filters, null, pricedAt);
 			displayed.add(picked == null ? e : picked);
 		}
-		List<Entry> sorted = sortEntries(displayed, filters, sort);
+		List<Entry> sorted = sortEntries(displayed, filters, sort, pricedAt);
 
 		List<Entry> capped = applyFeaturedCap(sorted, filters);
 
@@ -208,15 +209,15 @@ public class CatalogService {
 			int from = (int) fromIndex;
 			int toIndex = Math.min(from + pageSizeValue, total);
 			for (Entry e : capped.subList(from, toIndex)) {
-				items.add(toCatalogItemData(e));
+				items.add(toCatalogItemData(e, pricedAt));
 			}
 		}
 
-		CatalogData.FacetsData facets = computeFacets(all, capped, filters);
-		return new CatalogData.ProductPageData(items, total, page, pageSizeValue, totalPages, facets, OffsetDateTime.now(clock),
+		CatalogData.FacetsData facets = computeFacets(all, capped, filters, pricedAt);
+		return new CatalogData.ProductPageData(items, total, page, pageSizeValue, totalPages, facets, pricedAt,
 				products.stream().flatMap(product -> product.getVariants().stream())
-						.map(variant -> PriceResolver.resolve(variant, clock).nextPriceChangeAt())
-						.filter(Objects::nonNull).min(Comparator.naturalOrder()).orElse(null));
+						.map(variant -> PriceResolver.resolve(variant, pricedAt).nextPriceChangeAt())
+						.filter(Objects::nonNull).min(OffsetDateTime.timeLineOrder()).orElse(null));
 	}
 
 	public CatalogData.ProductData getProduct(String slug) {
@@ -224,7 +225,8 @@ public class CatalogService {
 				.orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND,
 						"product not found",
 						Map.of("slug", slug)));
-		return toProductData(loadOne(entity));
+		Product product = loadOne(entity);
+		return toProductData(product, OffsetDateTime.now(clock));
 	}
 
 	public List<CatalogData.CatalogItemData> listRelatedProducts(String slug) {
@@ -233,6 +235,7 @@ public class CatalogService {
 			return List.of();
 		}
 		List<Product> products = loadCatalogue();
+		OffsetDateTime pricedAt = OffsetDateTime.now(clock);
 		Product subject = null;
 		for (Product p : products) {
 			if (p.getSlug().equals(slug)) {
@@ -294,18 +297,18 @@ public class CatalogService {
 			if (minStorage == Integer.MAX_VALUE) {
 				continue;
 			}
-			Entry synthetic = pickEntry(p, minStorage, Filters.none(), null);
+			Entry synthetic = pickEntry(p, minStorage, Filters.none(), null, pricedAt);
 			if (synthetic != null) {
-				result.add(toCatalogItemData(synthetic));
+				result.add(toCatalogItemData(synthetic, pricedAt));
 			}
 		}
 		return result;
 	}
 
-	private List<Entry> buildEntriesForProduct(Product p, Filters filters) {
+	private List<Entry> buildEntriesForProduct(Product p, Filters filters, OffsetDateTime pricedAt) {
 		List<Entry> out = new ArrayList<>();
 		for (int storage : STORAGE_VALUES) {
-			Entry e = pickEntry(p, storage, filters, null);
+			Entry e = pickEntry(p, storage, filters, null, pricedAt);
 			if (e != null) {
 				out.add(e);
 			}
@@ -318,7 +321,7 @@ public class CatalogService {
 	 * the first colour, in {@code colors} order, that has a variant at this
 	 * storage and matches the variant-level colour filter (if any).
 	 */
-	private Entry pickEntry(Product p, int storage, Filters filters, String colourHint) {
+	private Entry pickEntry(Product p, int storage, Filters filters, String colourHint, OffsetDateTime pricedAt) {
 		ColorOptionDisplayed chosen = null;
 		List<CatalogData.ColorOptionData> allColors = new ArrayList<>();
 		for (ProductColor color : p.getColors()) {
@@ -326,11 +329,11 @@ public class CatalogService {
 			if (variant == null) {
 				continue;
 			}
-			allColors.add(toColorOptionData(variant, color));
+			allColors.add(toColorOptionData(variant, color, pricedAt));
 			if (chosen == null) {
 				boolean colourAccepted = (colourHint == null || colourHint.equals(color.getCode()))
 						&& (filters.color.isEmpty() || filters.color.contains(color.getCode()))
-						&& variantMatches(variant, filters);
+						&& variantMatches(variant, filters, pricedAt);
 				if (colourAccepted) {
 					chosen = new ColorOptionDisplayed(variant, color);
 				}
@@ -345,10 +348,10 @@ public class CatalogService {
 		return new Entry(p, storage, chosen, allColors, highlights);
 	}
 
-	private List<Entry> filterEntries(List<Entry> all, Filters filters) {
+	private List<Entry> filterEntries(List<Entry> all, Filters filters, OffsetDateTime pricedAt) {
 		List<Entry> kept = new ArrayList<>();
 		for (Entry e : all) {
-			if (matchesProductLevel(e, filters) && hasMatchingVariant(e, filters)) {
+			if (matchesProductLevel(e, filters) && hasMatchingVariant(e, filters, pricedAt)) {
 				kept.add(e);
 			}
 		}
@@ -381,30 +384,30 @@ public class CatalogService {
 		return true;
 	}
 
-	private boolean hasMatchingVariant(Entry e, Filters filters) {
+	private boolean hasMatchingVariant(Entry e, Filters filters, OffsetDateTime pricedAt) {
 		for (ProductVariant v : e.product.getVariants()) {
 			if (v.getStorageGb() == null || v.getStorageGb() != e.storage) {
 				continue;
 			}
-			if (variantMatches(v, filters)) {
+			if (variantMatches(v, filters, pricedAt)) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	private boolean variantMatches(ProductVariant v, Filters filters) {
-		if (filters.activePromotion != null && PriceResolver.resolve(v, clock).activePromotion()
+	private boolean variantMatches(ProductVariant v, Filters filters, OffsetDateTime pricedAt) {
+		if (filters.activePromotion != null && PriceResolver.resolve(v, pricedAt).activePromotion()
 				!= filters.activePromotion.booleanValue()) {
 			return false;
 		}
 		if (!filters.color.isEmpty() && !filters.color.contains(v.getColor().getCode())) {
 			return false;
 		}
-		if (filters.minPrice != null && PriceResolver.resolve(v, clock).amount() < filters.minPrice.longValue()) {
+		if (filters.minPrice != null && PriceResolver.resolve(v, pricedAt).amount() < filters.minPrice.longValue()) {
 			return false;
 		}
-		if (filters.maxPrice != null && PriceResolver.resolve(v, clock).amount() > filters.maxPrice.longValue()) {
+		if (filters.maxPrice != null && PriceResolver.resolve(v, pricedAt).amount() > filters.maxPrice.longValue()) {
 			return false;
 		}
 		if (filters.inStock != null) {
@@ -417,7 +420,7 @@ public class CatalogService {
 		return true;
 	}
 
-	private List<Entry> sortEntries(List<Entry> entries, Filters filters, ProductSort sort) {
+	private List<Entry> sortEntries(List<Entry> entries, Filters filters, ProductSort sort, OffsetDateTime pricedAt) {
 		ProductSort effective = sort == null ? ProductSort.RECOMMENDED : sort;
 		List<Entry> copy = new ArrayList<>(entries);
 		Comparator<Entry> cmp;
@@ -441,11 +444,11 @@ public class CatalogService {
 					.thenComparing(RECOMMENDED_ENTRY_ORDER);
 		}
 		else if (effective == ProductSort.PRICE_ASC) {
-			cmp = Comparator.comparingLong((Entry e) -> PriceResolver.resolve(e.displayed.variant, clock).amount())
+			cmp = Comparator.comparingLong((Entry e) -> PriceResolver.resolve(e.displayed.variant, pricedAt).amount())
 					.thenComparing(RECOMMENDED_ENTRY_ORDER);
 		}
 		else if (effective == ProductSort.PRICE_DESC) {
-			cmp = Comparator.comparingLong((Entry e) -> -PriceResolver.resolve(e.displayed.variant, clock).amount())
+			cmp = Comparator.comparingLong((Entry e) -> -PriceResolver.resolve(e.displayed.variant, pricedAt).amount())
 					.thenComparing(RECOMMENDED_ENTRY_ORDER);
 		}
 		else if (effective == ProductSort.NAME_ASC) {
@@ -490,7 +493,7 @@ public class CatalogService {
 		return Math.min(count, FEATURED_CAP);
 	}
 
-	private CatalogData.FacetsData computeFacets(List<Entry> all, List<Entry> capped, Filters filters) {
+	private CatalogData.FacetsData computeFacets(List<Entry> all, List<Entry> capped, Filters filters, OffsetDateTime pricedAt) {
 		List<CatalogData.FacetValueData> brands = new ArrayList<>();
 		List<String> sortedBrands = new ArrayList<>();
 		for (Product p : productsInOrder(all)) {
@@ -505,7 +508,7 @@ public class CatalogService {
 				if (!brand.equals(e.product.getBrand())) {
 					continue;
 				}
-				if (matchesBrandFacet(e, filters)) {
+				if (matchesBrandFacet(e, filters, pricedAt)) {
 					count++;
 				}
 			}
@@ -526,7 +529,7 @@ public class CatalogService {
 				if (e.storage != storage) {
 					continue;
 				}
-				if (matchesStorageFacet(e, filters)) {
+				if (matchesStorageFacet(e, filters, pricedAt)) {
 					count++;
 				}
 			}
@@ -540,7 +543,7 @@ public class CatalogService {
 			ProductColor anyColor = findAnyColorWithCode(all, code);
 			int count = 0;
 			for (Entry e : all) {
-				if (entryHasColorAtStorage(e, code) && matchesColorFacet(e, filters, code)) {
+				if (entryHasColorAtStorage(e, code) && matchesColorFacet(e, filters, code, pricedAt)) {
 					count++;
 				}
 			}
@@ -550,7 +553,7 @@ public class CatalogService {
 
 		int is5gCount = 0;
 		for (Entry e : all) {
-			if (e.product.isIs5g() && matchesIs5gFacet(e, filters)) {
+			if (e.product.isIs5g() && matchesIs5gFacet(e, filters, pricedAt)) {
 				is5gCount++;
 			}
 		}
@@ -559,7 +562,7 @@ public class CatalogService {
 		Filters withInStock = new Filters(filters.q, filters.brand, filters.storage, filters.color,
 				filters.minPrice, filters.maxPrice, Boolean.TRUE, filters.is5g, filters.featured);
 		for (Entry e : all) {
-			if (matchesProductLevel(e, withInStock) && hasMatchingVariant(e, withInStock)) {
+			if (matchesProductLevel(e, withInStock) && hasMatchingVariant(e, withInStock, pricedAt)) {
 				inStockCount++;
 			}
 		}
@@ -567,7 +570,7 @@ public class CatalogService {
 		long minPrice = Long.MAX_VALUE;
 		long maxPrice = Long.MIN_VALUE;
 		for (Entry e : capped) {
-			long price = PriceResolver.resolve(e.displayed.variant, clock).amount();
+			long price = PriceResolver.resolve(e.displayed.variant, pricedAt).amount();
 			if (price < minPrice) {
 				minPrice = price;
 			}
@@ -587,7 +590,7 @@ public class CatalogService {
 				priceRange);
 	}
 
-	private boolean matchesBrandFacet(Entry e, Filters filters) {
+	private boolean matchesBrandFacet(Entry e, Filters filters, OffsetDateTime pricedAt) {
 		if (!filters.storage.isEmpty() && !filters.storage.contains(e.storage)) {
 			return false;
 		}
@@ -603,10 +606,10 @@ public class CatalogService {
 				return false;
 			}
 		}
-		return hasMatchingVariantExcept(e, filters, "brand", null);
+		return hasMatchingVariantExcept(e, filters, "brand", null, pricedAt);
 	}
 
-	private boolean matchesStorageFacet(Entry e, Filters filters) {
+	private boolean matchesStorageFacet(Entry e, Filters filters, OffsetDateTime pricedAt) {
 		if (!filters.brand.isEmpty() && !filters.brand.contains(e.product.getBrand())) {
 			return false;
 		}
@@ -622,10 +625,10 @@ public class CatalogService {
 				return false;
 			}
 		}
-		return hasMatchingVariantExcept(e, filters, "storage", null);
+		return hasMatchingVariantExcept(e, filters, "storage", null, pricedAt);
 	}
 
-	private boolean matchesColorFacet(Entry e, Filters filters, String colourCode) {
+	private boolean matchesColorFacet(Entry e, Filters filters, String colourCode, OffsetDateTime pricedAt) {
 		if (!filters.brand.isEmpty() && !filters.brand.contains(e.product.getBrand())) {
 			return false;
 		}
@@ -644,10 +647,10 @@ public class CatalogService {
 				return false;
 			}
 		}
-		return hasMatchingVariantExcept(e, filters, "color", colourCode);
+		return hasMatchingVariantExcept(e, filters, "color", colourCode, pricedAt);
 	}
 
-	private boolean matchesIs5gFacet(Entry e, Filters filters) {
+	private boolean matchesIs5gFacet(Entry e, Filters filters, OffsetDateTime pricedAt) {
 		if (!filters.brand.isEmpty() && !filters.brand.contains(e.product.getBrand())) {
 			return false;
 		}
@@ -663,10 +666,10 @@ public class CatalogService {
 				return false;
 			}
 		}
-		return hasMatchingVariantExcept(e, filters, "is5g", null);
+		return hasMatchingVariantExcept(e, filters, "is5g", null, pricedAt);
 	}
 
-	private boolean hasMatchingVariantExcept(Entry e, Filters filters, String facetToIgnore, String colorHint) {
+	private boolean hasMatchingVariantExcept(Entry e, Filters filters, String facetToIgnore, String colorHint, OffsetDateTime pricedAt) {
 		Filters f = filters.without(facetToIgnore);
 		if (colorHint != null) {
 			for (ProductVariant v : e.product.getVariants()) {
@@ -676,13 +679,13 @@ public class CatalogService {
 				if (!v.getColor().getCode().equals(colorHint)) {
 					continue;
 				}
-				if (variantMatches(v, f)) {
+				if (variantMatches(v, f, pricedAt)) {
 					return true;
 				}
 			}
 			return false;
 		}
-		return hasMatchingVariant(e, f);
+		return hasMatchingVariant(e, f, pricedAt);
 	}
 
 	private boolean entryHasColorAtStorage(Entry e, String colorCode) {
@@ -759,15 +762,16 @@ public class CatalogService {
 		return false;
 	}
 
-	private CatalogData.ColorOptionData toColorOptionData(ProductVariant v, ProductColor color) {
+	private CatalogData.ColorOptionData toColorOptionData(ProductVariant v, ProductColor color, OffsetDateTime pricedAt) {
+		CatalogData.PriceData price = PriceResolver.resolve(v, pricedAt);
 		return new CatalogData.ColorOptionData(
 				color.getCode(),
 				color.getName(),
 				color.getSwatchHex(),
 				v.getId(),
 				v.getSlug(),
-				(int) PriceResolver.resolve(v, clock).amount(),
-				v.getStock() != null && v.getStock() > 0, toImageData(color), PriceResolver.resolve(v, clock));
+				(int) price.amount(),
+				v.getStock() != null && v.getStock() > 0, toImageData(color), price);
 	}
 
 	public static CatalogData.ImageData toImageData(ProductColor color) {
@@ -780,8 +784,9 @@ public class CatalogService {
 				img.getHeight());
 	}
 
-	private CatalogData.CatalogItemData toCatalogItemData(Entry e) {
+	private CatalogData.CatalogItemData toCatalogItemData(Entry e, OffsetDateTime pricedAt) {
 		Product p = e.product;
+		CatalogData.PriceData price = PriceResolver.resolve(e.displayed.variant, pricedAt);
 		return new CatalogData.CatalogItemData(
 				p.getId().toString(),
 				p.getSlug(),
@@ -793,16 +798,17 @@ public class CatalogService {
 				e.storage,
 				e.displayed.variant.getId(),
 				e.displayed.variant.getSlug(),
-				(int) PriceResolver.resolve(e.displayed.variant, clock).amount(),
+				(int) price.amount(),
 				e.displayed.variant.getStock() != null && e.displayed.variant.getStock() > 0,
 				maxQuantity(e.displayed.variant.getStock()),
 				toImageData(e.displayed.color),
-				new ArrayList<>(e.colors), PriceResolver.resolve(e.displayed.variant, clock));
+				new ArrayList<>(e.colors), price);
 	}
 
-	private CatalogData.ProductData toProductData(Product entity) {
+	private CatalogData.ProductData toProductData(Product entity, OffsetDateTime pricedAt) {
 		List<CatalogData.VariantData> variants = new ArrayList<>();
 		for (ProductVariant v : entity.getVariants()) {
+			CatalogData.PriceData price = PriceResolver.resolve(v, pricedAt);
 			variants.add(new CatalogData.VariantData(
 					v.getId(),
 					v.getSlug(),
@@ -810,10 +816,10 @@ public class CatalogService {
 					v.getColor().getName(),
 					v.getColor().getSwatchHex(),
 					v.getStorageGb(),
-					(int) PriceResolver.resolve(v, clock).amount(),
+					(int) price.amount(),
 					v.getStock() != null && v.getStock() > 0,
 					maxQuantity(v.getStock()),
-					toImageData(v.getColor()), PriceResolver.resolve(v, clock)));
+					toImageData(v.getColor()), price));
 		}
 
 		List<CatalogData.SpecGroupData> groups = new ArrayList<>();

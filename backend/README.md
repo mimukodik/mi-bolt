@@ -93,6 +93,18 @@ mise run backend               # or: mise run backend:docker
 `../tools/catalog-import`
 (docs/decisions/0005-yettel-catalog-import-script.md).
 
+## Christmas storefront window
+
+Set `MIBOLT_APPEARANCE_CHRISTMAS_ENABLED=true` with
+`MIBOLT_APPEARANCE_CHRISTMAS_STARTS_AT` and `MIBOLT_APPEARANCE_CHRISTMAS_ENDS_AT`
+to configure when the storefront uses the Christmas theme. Set both bounds as
+ISO 8601 timestamps with an explicit UTC offset. The start is inclusive and the
+end is exclusive. The theme is disabled by default. The active-offer strip and
+showcase also require active variants configured in the product editor.
+
+Compose reads the same variables from `deploy/.env`. On Kubernetes use the
+chart's `commerce.christmas` values.
+
 ## 🧪 Tests and quality gates
 
 ```bash

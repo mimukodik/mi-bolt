@@ -59,8 +59,9 @@ public class CartService {
 		ShopSession session = loadSession(current);
 		Cart cart = loadOrCreateCart(session);
 		expireIfPast(cart);
-		ReconciliationResult result = reconcile(cart);
-		return finalize(cart, session, result);
+		OffsetDateTime pricedAt = now();
+		ReconciliationResult result = reconcile(cart, pricedAt);
+		return finalize(cart, session, result, pricedAt);
 	}
 
 	public void expectVersion(ShopSession current, String ifMatch) {
@@ -112,16 +113,17 @@ public class CartService {
 			throw new DomainException(ErrorCode.QUANTITY_LIMIT, "quantity limit exceeded",
 					Map.of("max", max, "requested", merged));
 		}
-		ReconciliationResult result = reconcile(cart);
+		OffsetDateTime pricedAt = now();
+		ReconciliationResult result = reconcile(cart, pricedAt);
 		if (line == null) {
-			line = new CartItem(cart, variant, merged, PriceResolver.resolve(variant, clock).amount(), now());
+			line = new CartItem(cart, variant, merged, PriceResolver.resolve(variant, pricedAt).amount(), now());
 			cart.getItems().add(line);
 		}
 		else {
 			line.setQuantity(merged, now());
 		}
 		result.markMutated();
-		return finalize(cart, session, result);
+		return finalize(cart, session, result, pricedAt);
 	}
 
 	public CartData.CartView setQuantity(ShopSession current, String variantId, int quantity) {
@@ -148,10 +150,11 @@ public class CartService {
 			throw new DomainException(ErrorCode.NOT_FOUND, "line not found",
 					Map.of("variantId", variantId));
 		}
-		ReconciliationResult result = reconcile(cart);
+		OffsetDateTime pricedAt = now();
+		ReconciliationResult result = reconcile(cart, pricedAt);
 		line.setQuantity(quantity, now());
 		result.markMutated();
-		return finalize(cart, session, result);
+		return finalize(cart, session, result, pricedAt);
 	}
 
 	public CartData.CartView removeItem(ShopSession current, String variantId) {
@@ -163,12 +166,13 @@ public class CartService {
 						"variant not found",
 						Map.of("variantId", variantId)));
 		CartItem line = findLine(cart, variantId);
-		ReconciliationResult result = reconcile(cart);
+		OffsetDateTime pricedAt = now();
+		ReconciliationResult result = reconcile(cart, pricedAt);
 		if (line != null) {
 			cart.getItems().remove(line);
 			result.markMutated();
 		}
-		return finalize(cart, session, result);
+		return finalize(cart, session, result, pricedAt);
 	}
 
 	public CartData.CartView clear(ShopSession current) {
@@ -180,7 +184,7 @@ public class CartService {
 			cart.getItems().clear();
 			result.markMutated();
 		}
-		return finalize(cart, session, result);
+		return finalize(cart, session, result, now());
 	}
 
 	private ShopSession loadSession(ShopSession current) {
@@ -213,7 +217,7 @@ public class CartService {
 		return null;
 	}
 
-	private ReconciliationResult reconcile(Cart cart) {
+	private ReconciliationResult reconcile(Cart cart, OffsetDateTime pricedAt) {
 		ReconciliationResult result = ReconciliationResult.empty();
 		Iterator<CartItem> iterator = cart.getItems().iterator();
 		while (iterator.hasNext()) {
@@ -234,7 +238,7 @@ public class CartService {
 					result.add(new CartData.Notice(N_QUANTITY_REDUCED, variant.getId(), variant.getProduct().getName(),
 							new CartData.NoticeParams(null, oldQty, max)));
 				}
-				long currentPrice = PriceResolver.resolve(variant, clock).amount();
+				long currentPrice = PriceResolver.resolve(variant, pricedAt).amount();
 				long acceptedPrice = item.getAcceptedUnitPriceHuf();
 				if (oldPrice != currentPrice) {
 					item.setAcceptedUnitPriceHuf(acceptedPrice);
@@ -250,7 +254,8 @@ public class CartService {
 		return result;
 	}
 
-	private CartData.CartView finalize(Cart cart, ShopSession session, ReconciliationResult result) {
+	private CartData.CartView finalize(Cart cart, ShopSession session, ReconciliationResult result,
+			OffsetDateTime pricedAt) {
 		if (result.mutated()) {
 			session.bumpStateVersion();
 			session.extend(now(), now().plus(sessionService.lifetime()));
@@ -278,7 +283,7 @@ public class CartService {
 					unitPrice,
 					lineTotal,
 					max > 0,
-					max, PriceResolver.resolve(v, clock));
+					max, PriceResolver.resolve(v, pricedAt));
 			lines.add(line);
 			totalQty += qty;
 			subtotal += lineTotal;
@@ -292,9 +297,9 @@ public class CartService {
 				subtotal,
 				cart.getExpiresAt(),
 				result.notices(), priceRevision(cart), cart.getItems().stream().anyMatch(item ->
-						item.getAcceptedUnitPriceHuf() != item.getUnitPriceHuf()), now(),
+						item.getAcceptedUnitPriceHuf() != item.getUnitPriceHuf()), pricedAt,
 				lines.stream().map(line -> line.priceMetadata().nextPriceChangeAt()).filter(Objects::nonNull)
-						.min(Comparator.naturalOrder()).orElse(null));
+						.min(OffsetDateTime.timeLineOrder()).orElse(null));
 	}
 
 	/** Checks the exact latest item snapshot before a payment or order attempt. */

@@ -60,6 +60,16 @@ spec:
             # This chart installs demo/preview environments verified by checkout smoke.
             - name: MIBOLT_SMOKE_ENABLED
               value: "true"
+            {{- with .Values.commerce.christmas }}
+            {{- if .enabled }}
+            - name: MIBOLT_APPEARANCE_CHRISTMAS_ENABLED
+              value: "true"
+            - name: MIBOLT_APPEARANCE_CHRISTMAS_STARTS_AT
+              value: {{ required "commerce.christmas.startsAt is required when Christmas is enabled" .startsAt | quote }}
+            - name: MIBOLT_APPEARANCE_CHRISTMAS_ENDS_AT
+              value: {{ required "commerce.christmas.endsAt is required when Christmas is enabled" .endsAt | quote }}
+            {{- end }}
+            {{- end }}
             - name: MIBOLT_PAYMENT_REDIRECT_URL_PREFIX
               value: {{ printf "%s/demo-fizetes/" .Values.publicOrigin | quote }}
             - name: MIBOLT_PAYMENT_RETURN_URL_PREFIX
