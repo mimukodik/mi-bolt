@@ -31,6 +31,9 @@ public class PaymentIntent {
 	@Column(name = "amount_huf", nullable = false)
 	private long amountHuf;
 
+	@Column(name = "price_revision", length = 64)
+	private String priceRevision;
+
 	@Column(name = "redirect_url", nullable = false, length = 500)
 	private String redirectUrl;
 
@@ -51,11 +54,12 @@ public class PaymentIntent {
 	}
 
 	public PaymentIntent(String id, ShopSession session, String status, long amountHuf,
-			String redirectUrl, String returnUrl, OffsetDateTime now, OffsetDateTime expiresAt) {
+			String redirectUrl, String returnUrl, OffsetDateTime now, OffsetDateTime expiresAt, String priceRevision) {
 		this.id = id;
 		this.session = session;
 		this.status = status;
 		this.amountHuf = amountHuf;
+		this.priceRevision = priceRevision;
 		this.redirectUrl = redirectUrl;
 		this.returnUrl = returnUrl;
 		this.createdAt = now;
@@ -77,6 +81,10 @@ public class PaymentIntent {
 
 	public long getAmountHuf() {
 		return amountHuf;
+	}
+
+	public String getPriceRevision() {
+		return priceRevision;
 	}
 
 	public String getRedirectUrl() {

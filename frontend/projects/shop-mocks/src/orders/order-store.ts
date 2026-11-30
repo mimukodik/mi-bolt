@@ -72,6 +72,7 @@ interface StoredIntent {
   sessionId: string;
   status: PaymentIntentStatus;
   amount: Money;
+  priceRevision?: string;
   createdAt: string;
   expiresAt: string;
   redirectUrl: string;
@@ -104,6 +105,7 @@ function isPaymentIntent(value: unknown): value is PaymentIntent {
     typeof value['redirectUrl'] === 'string' &&
     typeof value['returnUrl'] === 'string' &&
     typeof value['status'] === 'string' &&
+    (value['priceRevision'] === undefined || typeof value['priceRevision'] === 'string') &&
     isRecord(amount) &&
     typeof amount['amount'] === 'number' &&
     typeof amount['currency'] === 'string'
@@ -281,6 +283,7 @@ export class OrderStore {
       sessionId,
       status: 'requires_action',
       amount: readResult.session.summary.total,
+      priceRevision: cart.priceRevision,
       createdAt,
       expiresAt,
       redirectUrl: `/demo-fizetes/${id}`,
@@ -533,6 +536,18 @@ export class OrderStore {
           ),
         };
       }
+      if (stored.priceRevision !== cart.priceRevision) {
+        return {
+          ok: false,
+          problem: this.problem(
+            409,
+            'PRICE_CHANGED',
+            'The payment intent does not match the current item prices',
+            { paymentIntentId: intentId, priceRevision: cart.priceRevision },
+            [],
+          ),
+        };
+      }
     }
 
     for (const item of cart.items) {
@@ -734,6 +749,7 @@ export class OrderStore {
     return {
       id: stored.id,
       amount: stored.amount,
+      ...(stored.priceRevision !== undefined ? { priceRevision: stored.priceRevision } : {}),
       createdAt: stored.createdAt,
       expiresAt: stored.expiresAt,
       redirectUrl: stored.redirectUrl,

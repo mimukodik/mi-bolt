@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -109,7 +110,7 @@ public class OrderService {
 
 		// Rule 47: cart and price/stock changes first.
 		CartData.CartView cart = cartService.getCart(current);
-		cartService.acceptPrices(current, cart, acceptedPriceRevision);
+		cartService.verifyPrices(cart, acceptedPriceRevision);
 		List<String> noticeCodes = new ArrayList<>();
 		boolean priceChanged = false;
 		for (CartData.Notice n : cart.notices()) {
@@ -148,8 +149,7 @@ public class OrderService {
 
 		// Rule 38's precondition and the contract's checkoutIncomplete example.
 		CheckoutData.Session checkout = checkoutService.getCheckout(current);
-		if (checkout.priceAcceptanceRequired() || (cart.priceRevision() != null
-				&& !cart.priceRevision().equals(checkout.priceRevision()))) {
+		if (!Objects.equals(cart.priceRevision(), checkout.priceRevision())) {
 			throw new DomainException(ErrorCode.PRICE_CHANGED, "Item prices changed during the server recheck",
 					Map.of("priceRevision", checkout.priceRevision()));
 		}
@@ -193,6 +193,11 @@ public class OrderService {
 				throw new DomainException(ErrorCode.PRICE_CHANGED,
 						"The payment intent amount does not match the current total",
 						Map.of("intentAmount", intent.amount(), "total", checkout.summary().total()));
+			}
+			if (!Objects.equals(intent.priceRevision(), checkout.priceRevision())) {
+				throw new DomainException(ErrorCode.PRICE_CHANGED,
+						"The payment intent does not match the current item prices",
+						Map.of("paymentIntentId", intent.id(), "priceRevision", checkout.priceRevision()));
 			}
 		}
 

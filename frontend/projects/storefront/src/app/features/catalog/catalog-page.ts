@@ -31,6 +31,7 @@ import { BREADCRUMB_VISIBLE } from '../../core/navigation/breadcrumb-visibility'
 import { Pagination } from './pagination';
 
 import { AsyncContent } from '../../shared/ui/async-content/async-content';
+import { SHOP_PROMOTION_LABELS } from '../../shared/shell/promotion-labels';
 import { Button } from '../../shared/ui/button/button';
 import type { AsyncStatus } from '../../shared/types/async-status';
 import type { UiProblem } from '../../shared/types/ui-problem';
@@ -82,6 +83,7 @@ import type { FilterIdentity } from '../../shared/types/filter-identity';
 })
 export class CatalogPage {
   private readonly router = inject(Router);
+  protected readonly promotionLabels = inject(SHOP_PROMOTION_LABELS);
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
@@ -184,7 +186,7 @@ export class CatalogPage {
    *  have one, and falls back to the code otherwise. The query itself
    *  never carries the colour name. */
   readonly appliedChips = computed<readonly AppliedChip[]>(() => {
-    const base = buildChips(this.facade.query());
+    const base = buildChips(this.facade.query(), this.promotionLabels().filter);
     const facets = this.facade.vm().facets;
     if (facets === null) return base;
     const colorLabels = new Map<string, string>();

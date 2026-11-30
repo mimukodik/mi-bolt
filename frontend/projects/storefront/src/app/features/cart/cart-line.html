@@ -19,7 +19,7 @@
     <header class="header flex flex-col gap-1">
       <h3 class="name m-0" data-testid="cart-line-name">{{ line().productName }}</h3>
       @if (line().priceMetadata?.activePromotion === true) {
-        <span class="halloween-sale-badge">🎃 Halloweeni ajánlat</span>
+        <span class="sale-badge halloween-sale-badge">{{ promotionLabels().badge }}</span>
       }
       <p class="variant m-0">
         <span class="variant-color">{{ line().colorName }}</span>

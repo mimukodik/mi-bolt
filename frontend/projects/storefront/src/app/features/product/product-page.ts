@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { SHOP_PROMOTION_LABELS } from '../../shared/shell/promotion-labels';
 import { ActivatedRoute, Router, RouterLink, type ParamMap } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -125,6 +126,7 @@ function describeAddFailure(failure: CartError | null): string {
   styleUrl: './product-page.scss',
 })
 export class ProductPage {
+  protected readonly promotionLabels = inject(SHOP_PROMOTION_LABELS);
   /** Route slug passed in by `app.routes.ts`. The component also
    *  reads the same param from `ActivatedRoute` for the route-level
    *  query parameters (T16-AC02 variant query handling). */

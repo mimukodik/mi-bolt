@@ -265,8 +265,11 @@ If the catalogue price changes before the order is finalised: the server
 gives a **409 `PRICE_CHANGED`** response to the payment or order attempt.
 
 In this case the UI must reread the cart, show the new total, and ask for the
-**user's explicit confirmation** before trying again. Silently accepting the
-new total is forbidden.
+**user's explicit confirmation** before trying again. Acceptance refers to the
+exact cart line-price revision, including changes that leave the total equal.
+A card payment intent also carries that revision. The order requires a
+succeeded intent for the current revision and total. A stale or unbound intent
+requires a new payment attempt.
 
 ### 8.3 Payment redirect
 
@@ -343,10 +346,10 @@ ajánlatszűrés és fizetés alatti árrögzítés integrációja még nincs be
 a referenciaár és az árrögzítési pont üzleti döntése a BOLT-6 tervében nyitott.
 
 
-## Independent Halloween decoration schedule (BOLT-6)
+## Independent shop decoration schedules
 
-Decoration has its own persisted singleton settings and never follows product
-sale dates. `GET /admin/halloween-appearance` reads `enabled`, optional nullable
+Halloween decoration uses its own persisted singleton settings and runs
+independently of product sale dates. `GET /admin/halloween-appearance` reads `enabled`, optional nullable
 `startsAt` and `endsAt`, and `version`, initially disabled with no dates and
 version 0. `PUT /admin/halloween-appearance` replaces them using the quoted
 ETag in `If-Match`. Missing headers return 428 `PRECONDITION_REQUIRED`; stale
@@ -355,9 +358,13 @@ or malformed headers return 412 `APPEARANCE_VERSION_CONFLICT`, with
 `VALIDATION_FAILED` with `/startsAt` or `/endsAt` field pointers, and failures
 preserve the saved settings. Enabled requires both dates and start before end.
 
-The demo-gated `GET /shop-appearance` returns `halloweenActive`, required
-`serverTime` and optional nullable `nextChangeAt`. Active is exactly the enabled
-interval `[startsAt, endsAt)`, using the server clock. The next change is the
-start before the period or the end during it; disabled and finished schedules
-have no next boundary. `Cache-Control: no-store` prevents stale appearance
-responses. Null optional response members may be omitted.
+Christmas decoration uses a separate server schedule and is disabled by
+default. To enable it, set `MIBOLT_APPEARANCE_CHRISTMAS_ENABLED` and provide
+ISO offset date-times in `MIBOLT_APPEARANCE_CHRISTMAS_STARTS_AT` and
+`MIBOLT_APPEARANCE_CHRISTMAS_ENDS_AT`. The start must precede the end.
+
+The demo-gated `GET /shop-appearance` returns `halloweenActive`, `christmasActive`,
+`serverTime` and optional nullable `nextChangeAt`. Each decoration is active for
+its enabled interval `[startsAt, endsAt)`, using the server clock. `nextChangeAt`
+is the earliest future start or end across the enabled schedules.
+`Cache-Control: no-store` prevents stale responses.

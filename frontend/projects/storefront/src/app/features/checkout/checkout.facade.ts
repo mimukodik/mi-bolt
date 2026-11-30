@@ -389,8 +389,8 @@ export class CheckoutFacade {
   // -------------------------------------------------------------------------
 
   /**
-   * Creates a payment intent. Carries the Idempotency-Key derived
-   * from the cart version (design §3.6 fingerprint) and no body.
+   * Creates a payment intent. Carries the Idempotency-Key scoped to
+   * the cart version and any explicitly accepted price revision.
    * On 201 the intent is stored, the id is persisted to
    * sessionStorage, the key is rotated, and the value returned to the
    * caller, who then issues the full-page redirect. Rotating on
@@ -403,7 +403,7 @@ export class CheckoutFacade {
     const mutation: CheckoutMutation<PaymentIntent> = {
       kind: 'paymentIntent',
       run: async (expectedVersion) => {
-        const key = checkoutKeys.intentKey(expectedVersion);
+        const key = checkoutKeys.intentKey(expectedVersion, this.acceptedPriceRevision);
         try {
           const intent = await firstValueFrom(
             this.api.invoke(
@@ -522,6 +522,7 @@ export class CheckoutFacade {
           paymentIntentId: hasPaymentIntentId(body) ? body.paymentIntentId : null,
           termsVersion,
           acceptedTerms: body.acceptedTerms,
+          acceptedPriceRevision: this.acceptedPriceRevision,
         };
         const key = checkoutKeys.orderKey(fingerprintArgs);
         try {
@@ -541,6 +542,13 @@ export class CheckoutFacade {
         } catch (err) {
           const error = mapError(err);
           if (error.code === 'PRICE_CHANGED') {
+            const rejectedIntentId = error.params?.['paymentIntentId'];
+            if (
+              typeof rejectedIntentId === 'string' &&
+              rejectedIntentId === this.paymentIntent()?.id
+            ) {
+              this.clearHeldIntent('stale');
+            }
             return { ok: false, error: await this.recordPriceChange(error) };
           }
           // The refused intent is one the facade can no longer use, so
@@ -628,12 +636,9 @@ export class CheckoutFacade {
   }
 
   /**
-   * The held intent backs a card draft for exactly its amount. A session
-   * whose payment method is no longer card, or whose total differs from
-   * the amount the intent paid, drops it and its stored id, so the review
-   * step asks for a new payment instead of placing the order on a stale
-   * one or dead-ending on a 409 (owner: a card order is never closed
-   * without paying for it). A re-save that changes neither keeps it.
+   * The held intent backs a card draft for its amount and exact item prices.
+   * A different payment method, total or price revision drops the intent
+   * and its stored id, so the review asks for a new payment.
    * Runs wherever the intent or the session is adopted — a section
    * write, a session refetch, or a read of the intent — so the order the
    * two arrive in cannot leave a stale intent in the signal.
@@ -643,7 +648,8 @@ export class CheckoutFacade {
     if (intent === null) return;
     if (
       session.payment?.method === 'card' &&
-      intent.amount.amount === session.summary.total.amount
+      intent.amount.amount === session.summary.total.amount &&
+      intent.priceRevision === session.priceRevision
     ) {
       return;
     }
@@ -784,7 +790,7 @@ export class CheckoutFacade {
   }
 
   /**
-   * The §8.2 sequence for a 409 PRICE_CHANGED on POST /orders: the
+   * After a 409 PRICE_CHANGED on payment or order creation the
    * shopper must see the old and the new total and confirm before a
    * resubmit, so the caller's promise resolves only once `priceChange`
    * is armed (design §3.7). Neither read throws: `cart.refetch()` keeps
@@ -796,6 +802,7 @@ export class CheckoutFacade {
    */
   private async recordPriceChange(error: CheckoutError): Promise<CheckoutError> {
     const shownTotal = this.summary()?.total;
+    this.acceptedPriceRevision = undefined;
     checkoutKeys.rotateOrderKey();
     await this.cart.refetch();
     let read = await this.ensureSession(true);
@@ -807,7 +814,6 @@ export class CheckoutFacade {
       return read.error;
     }
     const currentTotal = read.value.summary.total;
-    this.acceptedPriceRevision = undefined;
     this.priceChangeWritable.set({
       shownTotal: shownTotal ?? null,
       currentTotal,
@@ -830,13 +836,20 @@ export class CheckoutFacade {
   }
 
   private observePriceAcceptance(session: CheckoutSession, previousTotal: Money | null): void {
+    if (session.priceRevision !== this.acceptedPriceRevision) {
+      this.acceptedPriceRevision = undefined;
+    }
+    const previousChange = this.priceChangeWritable();
     if (
       session.priceAcceptanceRequired !== true ||
       session.priceRevision === this.acceptedPriceRevision
-    )
+    ) {
+      if (previousChange !== null && previousChange.revision !== session.priceRevision) {
+        this.priceChangeWritable.set(null);
+      }
       return;
+    }
     const total = session.summary.total;
-    const previousChange = this.priceChangeWritable();
     this.priceChangeWritable.set({
       shownTotal:
         previousChange !== null && previousChange.revision === session.priceRevision

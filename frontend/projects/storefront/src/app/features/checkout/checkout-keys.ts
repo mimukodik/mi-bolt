@@ -115,13 +115,12 @@ function rotate(slot: string): void {
 
 export const checkoutKeys = {
   /**
-   * Payment-intent key, scoped to the cart version that minted it.
-   * `version` is the `If-Match` value the create call will send, so
-   * a fresh cart bumps the fingerprint and the next "Fizetés indítása"
-   * mints a new key rather than replaying an orphan intent.
+   * Payment-intent key, scoped to the dispatched If-Match and accepted price revision.
    */
-  intentKey(version: number): string {
-    return keyed(INTENT_KEY_STORAGE, JSON.stringify(['intent', version]));
+  intentKey(version: number, acceptedPriceRevision?: string): string {
+    const fingerprint: (string | number)[] = ['intent', version];
+    if (acceptedPriceRevision !== undefined) fingerprint.push(acceptedPriceRevision);
+    return keyed(INTENT_KEY_STORAGE, JSON.stringify(fingerprint));
   },
 
   /**
@@ -136,7 +135,7 @@ export const checkoutKeys = {
   /**
    * Order key, scoped to the wire termsVersion plus the body shape
    * the review step assembles. A different payment method, intent id
-   * or accepted-terms state bumps the fingerprint.
+   * or accepted-terms state bumps the fingerprint, as does a new price revision.
    */
   orderKey(args: {
     readonly version: number;
@@ -144,18 +143,18 @@ export const checkoutKeys = {
     readonly paymentIntentId: string | null;
     readonly termsVersion: string;
     readonly acceptedTerms: boolean;
+    readonly acceptedPriceRevision?: string;
   }): string {
-    return keyed(
-      ORDER_KEY_STORAGE,
-      JSON.stringify([
-        'order',
-        args.version,
-        args.paymentMethod,
-        args.paymentIntentId,
-        args.termsVersion,
-        args.acceptedTerms,
-      ]),
-    );
+    const fingerprint = [
+      'order',
+      args.version,
+      args.paymentMethod,
+      args.paymentIntentId,
+      args.termsVersion,
+      args.acceptedTerms,
+    ];
+    if (args.acceptedPriceRevision !== undefined) fingerprint.push(args.acceptedPriceRevision);
+    return keyed(ORDER_KEY_STORAGE, JSON.stringify(fingerprint));
   },
 
   /** Drops the stored order key so the next `orderKey()` mints a fresh one. */

@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -67,7 +68,7 @@ public class PaymentIntentService {
 
 	public OrderData.IntentView create(ShopSession current, String ifMatch, String acceptedPriceRevision) {
 		CartData.CartView cart = cartService.getCart(current);
-		cartService.acceptPrices(current, cart, acceptedPriceRevision);
+		cartService.verifyPrices(cart, acceptedPriceRevision);
 		if (!cart.notices().isEmpty() && (acceptedPriceRevision == null
 				|| cart.notices().stream().anyMatch(notice -> !"PRICE_CHANGED".equals(notice.code())))) {
 			List<String> codes = cart.notices().stream().map(CartData.Notice::code).collect(Collectors.toList());
@@ -77,8 +78,7 @@ public class PaymentIntentService {
 		}
 		cartService.expectVersion(current, ifMatch);
 		CheckoutData.Session checkout = checkoutService.getCheckout(current);
-		if (checkout.priceAcceptanceRequired() || (cart.priceRevision() != null
-				&& !cart.priceRevision().equals(checkout.priceRevision()))) {
+		if (!Objects.equals(cart.priceRevision(), checkout.priceRevision())) {
 			throw new DomainException(ErrorCode.PRICE_CHANGED, "Item prices changed during the server recheck",
 					Map.of("priceRevision", checkout.priceRevision()));
 		}
@@ -95,7 +95,8 @@ public class PaymentIntentService {
 		OffsetDateTime now = now();
 		String id = UUID.randomUUID().toString();
 		PaymentIntent intent = new PaymentIntent(id, current, REQUIRES_ACTION, checkout.summary().total(),
-				redirectPrefix + id, returnPrefix + id, now, now.plus(lifetime));
+				redirectPrefix + id, returnPrefix + id, now, now.plus(lifetime), checkout.priceRevision());
+		cartService.acceptPrices(current, cart);
 		intents.save(intent);
 		return view(intent);
 	}
@@ -164,7 +165,8 @@ public class PaymentIntentService {
 
 	private OrderData.IntentView view(PaymentIntent intent) {
 		return new OrderData.IntentView(intent.getId(), intent.getStatus(), intent.getAmountHuf(),
-				intent.getRedirectUrl(), intent.getReturnUrl(), intent.getCreatedAt(), intent.getExpiresAt());
+				intent.getRedirectUrl(), intent.getReturnUrl(), intent.getCreatedAt(), intent.getExpiresAt(),
+				intent.getPriceRevision());
 	}
 
 	private OffsetDateTime now() {

@@ -636,12 +636,25 @@ describe('independent shop appearance contract', () => {
     const schema = dereferenced.components.schemas['ShopAppearance'];
     if (!isRecord(schema)) throw new Error('Missing ShopAppearance schema');
     const validate = ajv.compile(schema);
-    expect(validate({ halloweenActive: false, serverTime: '2026-10-10T12:00:00Z' })).toBe(true);
     expect(
-      validate({ halloweenActive: true, serverTime: '2026-10-10T12:00:00Z', nextChangeAt: null }),
+      validate({
+        halloweenActive: false,
+        christmasActive: true,
+        serverTime: '2026-10-10T12:00:00Z',
+      }),
     ).toBe(true);
-    expect(validate({ halloweenActive: false })).toBe(false);
-    expect(validate({ halloweenActive: false, serverTime: 'tomorrow' })).toBe(false);
+    expect(
+      validate({
+        halloweenActive: true,
+        christmasActive: false,
+        serverTime: '2026-10-10T12:00:00Z',
+        nextChangeAt: null,
+      }),
+    ).toBe(true);
+    expect(validate({ halloweenActive: false, serverTime: '2026-10-10T12:00:00Z' })).toBe(false);
+    expect(
+      validate({ halloweenActive: false, christmasActive: false, serverTime: 'tomorrow' }),
+    ).toBe(false);
   });
 
   it('requires enabled and version while disabled settings can omit or clear dates', () => {

@@ -22,7 +22,8 @@
  * If-Match binding rules apply uniformly.
  */
 
-import { Component, computed, input, output, viewChild } from '@angular/core';
+import { Component, computed, inject, input, output, viewChild } from '@angular/core';
+import { SHOP_PROMOTION_LABELS } from '../../shared/shell/promotion-labels';
 import type { ElementRef } from '@angular/core';
 
 import { PriceBlock, type Money } from '../../shared/ui/price-block/price-block';
@@ -38,6 +39,7 @@ import { HalloweenProductArt } from '../../shared/halloween/halloween-product-ar
   styleUrl: './cart-line.scss',
 })
 export class CartLine {
+  protected readonly promotionLabels = inject(SHOP_PROMOTION_LABELS);
   readonly line = input.required<CartItem>();
   readonly pending = input<boolean>(false);
 

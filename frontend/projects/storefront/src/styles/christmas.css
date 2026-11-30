@@ -1,0 +1,739 @@
+@font-face {
+  font-family: MiBolt;
+  src: url('/christmas/mibolt-400.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: MiBolt;
+  src: url('/christmas/mibolt-700.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+.christmas {
+  --christmas-forest: #193e35;
+  --christmas-wine: #792d3f;
+  --christmas-gold: #ffe0a2;
+  --christmas-trim: #b99c67;
+  --christmas-paper: #fcf2df;
+  --christmas-ink: #233b32;
+  --christmas-rose: #f7b2a7;
+  --christmas-width: 1240px;
+  --christmas-wing: max(0px, calc((100vw - var(--christmas-width)) / 2));
+  --font-sans: MiBolt, Arial, sans-serif;
+  --font-mono: var(--font-sans);
+  --color-primary: var(--christmas-forest);
+  --color-primary-hover: #27604c;
+  --color-surface: var(--christmas-paper);
+  --color-surface-alt: #f0e3ca;
+  --color-line: #d2bea0;
+  --color-text-muted: #576456;
+  --color-highlight: var(--christmas-gold);
+  --color-highlight-hover: #ffedc7;
+  --color-text: var(--christmas-ink);
+  --color-text-on-primary: var(--christmas-ink);
+  --color-text-light: var(--color-text-muted);
+  --color-text-primary: var(--christmas-ink);
+  --color-text-secondary: var(--color-text-muted);
+  --color-text-inverse: var(--christmas-paper);
+  --color-text-inverse-muted: var(--christmas-gold);
+  --color-brand-accent: #dbe6db;
+  --color-brand-accent-soft: #dbe6db;
+  --color-surface-light: var(--christmas-paper);
+  --color-surface-section: var(--color-surface-alt);
+  --color-surface-sky: #e2ebe1;
+  --color-shell-dark: #1d4037;
+  --color-shell-line: var(--christmas-trim);
+  --color-border-subtle: var(--color-line);
+  --color-border-control: #748177;
+  --color-line-card: var(--color-line);
+  --color-focus-light: #792d3f;
+  --color-focus-dark: var(--christmas-gold);
+  --color-focus-input: var(--color-focus-light);
+  display: block;
+  isolation: isolate;
+  min-height: 100vh;
+  background: var(--christmas-forest);
+  color: var(--christmas-ink);
+  overflow-x: clip;
+  font-family: var(--font-sans);
+}
+
+.christmas :focus-visible {
+  outline: 3px solid var(--color-focus-light);
+  outline-offset: 3px;
+}
+
+.christmas
+  :is(.header, .footer, .christmas-hero, .christmas-shop-sign, .promotion-strip)
+  :focus-visible,
+.christmas .promotion-strip:focus-visible {
+  outline-color: var(--color-focus-dark);
+}
+
+.christmas .header:is(.header--default, .header--checkout) {
+  border-block: 3px solid var(--christmas-trim);
+  background: var(--christmas-forest);
+  color: var(--christmas-paper);
+}
+
+.christmas .header :is(.header__search, .mobile-search) input {
+  color: var(--christmas-ink);
+}
+
+.christmas .header :is(.cart, .menu-trigger, .header__back):is(:hover, :focus-visible) {
+  background: var(--christmas-paper);
+  color: var(--christmas-forest);
+}
+
+.christmas .header .header__back {
+  border-color: var(--christmas-trim);
+}
+
+.christmas .header .cart__badge {
+  background: var(--christmas-gold);
+  color: var(--christmas-forest);
+}
+
+.christmas .header__inner,
+.christmas .footer__inner {
+  width: min(100%, var(--christmas-width));
+  margin-inline: auto;
+}
+
+.christmas .brand {
+  color: var(--christmas-gold);
+  font-weight: 700;
+}
+
+.christmas .brand__word {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  letter-spacing: -0.035em;
+}
+
+.christmas-brand {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.christmas .promotion-strip.promotion-strip--christmas {
+  min-height: 46px;
+  background: var(--christmas-wine);
+  color: var(--christmas-paper);
+  border-bottom: 1px solid var(--christmas-trim);
+  font-size: clamp(0.95rem, 1.8vw, 1.125rem);
+  padding: 10px 16px;
+}
+
+.christmas .promotion-strip.promotion-strip--christmas:hover,
+.christmas .christmas-shop-sign a:hover {
+  background: #8d3548;
+}
+
+.christmas .prop-library {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.christmas .square {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #23423e;
+  pointer-events: none;
+}
+
+.christmas .wing {
+  position: absolute;
+  inset-block: 0;
+  width: var(--christmas-wing);
+  height: 100%;
+}
+
+.christmas .wing-left {
+  left: 0;
+}
+
+.christmas .wing-right {
+  right: 0;
+}
+
+.christmas .layout-main {
+  width: min(100%, var(--christmas-width));
+  max-width: none;
+  margin-inline: auto;
+  background: var(--christmas-paper);
+  border-inline: 4px double var(--christmas-trim);
+}
+
+.christmas .layout-main:has(app-home-page) {
+  padding: 0;
+  border-inline: 0;
+}
+
+.christmas-shop-sign {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 76px;
+  overflow: hidden;
+  background: var(--christmas-forest);
+  border-bottom: 3px double var(--christmas-trim);
+}
+
+.christmas-shop-sign svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 68px;
+  pointer-events: none;
+}
+
+.christmas-shop-sign a {
+  position: relative;
+  margin: 13px 16px 7px;
+  padding: 4px 16px;
+  border: 3px double var(--christmas-trim);
+  border-radius: 30% / 18%;
+  background: var(--christmas-wine);
+  color: var(--christmas-gold);
+  font:
+    italic 700 clamp(1.2rem, 3vw, 1.75rem) Georgia,
+    serif;
+  text-align: center;
+  text-decoration: none;
+}
+
+.christmas-hero {
+  position: relative;
+  width: 100vw;
+  margin-inline: calc((100% - 100vw) / 2);
+  min-height: clamp(390px, 30vw, 530px);
+  overflow: hidden;
+  border-bottom: 6px double var(--christmas-trim);
+  background: linear-gradient(98deg, #123e35 0%, #1c423a 26%, #243e43 48%, #263e4e 72%);
+}
+
+.christmas-hero .canopy {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: clamp(59px, 5.6vw, 104px);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.christmas-hero .canopy svg {
+  width: 100%;
+  height: 100%;
+}
+
+.christmas-hero-art {
+  position: absolute;
+  inset: 0 0 0 26%;
+  pointer-events: none;
+}
+
+.christmas-hero .street-art {
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(to right, transparent, #000 32%);
+}
+
+.christmas-hero .star-lantern {
+  position: absolute;
+  inset: 0 auto auto 20%;
+  width: clamp(120px, 15vw, 230px);
+  height: auto;
+}
+
+.christmas-hero .hero-corner {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: var(--christmas-wing);
+  max-width: 215px;
+  height: 68%;
+  pointer-events: none;
+}
+
+.christmas-hero-copy {
+  position: relative;
+  z-index: 1;
+  width: min(100%, var(--christmas-width));
+  margin-inline: auto;
+  padding: clamp(69px, 6vw, 100px) clamp(16px, 3vw, 34px) 42px;
+  color: var(--christmas-paper);
+  pointer-events: none;
+}
+
+.christmas-hero-kicker {
+  margin: 0;
+  color: var(--christmas-gold);
+  font-size: clamp(0.68rem, 1.35vw, 0.85rem);
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.christmas-hero h1 {
+  margin: 12px 0 14px;
+  color: var(--christmas-paper);
+  font-size: clamp(3.15rem, 6.1vw, 6rem);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+}
+
+.christmas-hero h1 span {
+  display: block;
+  color: var(--christmas-rose);
+}
+
+.christmas-hero-description {
+  max-width: 33ch;
+  margin: 0 0 18px;
+  color: var(--christmas-paper);
+  font-size: clamp(1rem, 1.65vw, 1.25rem);
+  line-height: 1.45;
+}
+
+.christmas-hero-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 14px;
+  padding: 9px 14px;
+  border-radius: 3px;
+  background: var(--christmas-gold);
+  color: var(--christmas-forest);
+  font-weight: 700;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.christmas-hero-link:hover {
+  background: #ffedc7;
+}
+
+.christmas-offers {
+  padding: clamp(22px, 3vw, 42px) clamp(12px, 3vw, 34px) 0;
+  border-inline: 4px double var(--christmas-trim);
+}
+
+.christmas-offers-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+
+.christmas-offers-heading h2 {
+  margin: 0;
+  color: var(--christmas-forest);
+  font-size: clamp(1.7rem, 3.5vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.christmas-offers-heading p {
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+}
+
+.christmas-offers-heading a {
+  color: var(--christmas-forest);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+.christmas-offers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 26px);
+}
+
+.christmas-aisle-crest {
+  width: min(100%, 480px);
+  height: 42px;
+  display: block;
+  margin: 22px auto 0;
+  pointer-events: none;
+}
+
+.christmas-display,
+.christmas-step-door {
+  display: none;
+}
+
+.christmas app-product-card .card {
+  --christmas-window: url('/christmas/display-forest.svg');
+  min-width: 0;
+  padding: clamp(7px, 1.05vw, 12px);
+}
+
+.christmas app-product-card:nth-child(3n + 2) .card {
+  --christmas-window: url('/christmas/display-wine.svg');
+}
+
+.christmas app-product-card:nth-child(3n) .card {
+  --christmas-window: url('/christmas/display-night.svg');
+}
+
+.christmas app-product-card .card--promotion {
+  border: 3px solid #934b2b;
+}
+
+.christmas app-product-card .media {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--christmas-trim);
+  --product-image-surface: transparent;
+}
+
+.christmas app-product-card .christmas-display {
+  position: absolute;
+  inset: 0;
+  display: block;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--christmas-window) center / 100% 100% no-repeat;
+  pointer-events: none;
+  transition: filter 0.4s ease;
+}
+
+.christmas app-product-card :is(.media:hover, .media:focus-visible) .christmas-display {
+  filter: brightness(1.13);
+}
+
+.christmas app-product-card .christmas-display::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(64deg, transparent 22%, #fff0cb38 28%, transparent 41%);
+  content: '';
+  animation: christmas-lightpass 9s ease-in-out infinite alternate;
+}
+
+.christmas app-product-card .photo {
+  padding: 10% 17% 13%;
+  transition: transform 0.45s ease;
+}
+
+.christmas app-product-card :is(.media:hover, .media:focus-visible) .photo {
+  transform: translateY(-5px) rotate(-3deg);
+}
+
+.christmas app-product-card .name {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.07rem, 1.85vw, 1.4rem);
+  line-height: 1.21;
+}
+
+.christmas .promotion-badge,
+.christmas .sale-badge {
+  background: var(--christmas-wine);
+  color: var(--christmas-paper);
+  font-family: var(--font-sans);
+}
+
+.christmas app-product-card .swatch {
+  width: 44px;
+  height: 44px;
+  border: 11px solid var(--christmas-paper);
+  outline-offset: -3px;
+}
+
+.christmas app-product-card .swatch.is-selected {
+  box-shadow:
+    inset 0 0 0 1px #4c5f54,
+    0 0 0 1px #4c5f54;
+}
+
+.christmas app-product-card .details {
+  min-height: 44px;
+}
+
+.christmas app-price-block .root.promotional {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 3px 9px;
+}
+
+.christmas app-price-block .promotional .row {
+  order: 1;
+  white-space: nowrap;
+}
+
+.christmas app-price-block .promotional .reference {
+  order: 2;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.christmas app-price-block .reference > span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.christmas app-price-block .promotional .label,
+.christmas app-price-block .promotional .promotion-copy {
+  flex-basis: 100%;
+}
+
+.christmas app-price-block .promotional .promotion-copy {
+  order: 3;
+}
+
+.christmas .christmas-step-door {
+  display: block;
+  width: clamp(22px, 4vw, 52px);
+  pointer-events: none;
+}
+
+.christmas .steps__item.is-current .christmas-step-door {
+  animation: christmas-step-light 3.6s ease-in-out infinite alternate;
+}
+
+.christmas
+  :is(
+    app-review-step .summary-rows,
+    app-delivery-step .summary,
+    app-order-receipt .receipt
+  )::before {
+  display: block;
+  width: 100%;
+  height: 64px;
+  background: url('/christmas/checkout-counter.svg') center / cover;
+  content: '';
+  pointer-events: none;
+}
+
+.christmas :is(app-catalog-page .state--empty, app-not-found-page .not-found)::before {
+  display: block;
+  width: min(170px, 100%);
+  height: 100px;
+  margin-inline: auto;
+  background: url('/christmas/empty-display.svg') center / contain no-repeat;
+  content: '';
+}
+
+.christmas .christmas-motion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid var(--christmas-trim);
+  background: transparent;
+  color: var(--christmas-gold);
+  cursor: pointer;
+}
+
+.christmas .footer {
+  border-top: 3px double var(--christmas-trim);
+}
+
+.christmas .tram {
+  animation: christmas-market-tram 25s linear infinite -10.4s;
+}
+
+.christmas .walker {
+  animation: christmas-walk 7s ease-in-out infinite alternate;
+  animation-delay: var(--phase);
+}
+
+.christmas .apartment {
+  animation: christmas-glow 8s ease-in-out infinite;
+  animation-delay: var(--phase);
+}
+
+.christmas .pendant {
+  animation: christmas-pendulum 8s ease-in-out infinite alternate;
+  animation-delay: var(--phase);
+}
+
+@keyframes christmas-market-tram {
+  0% {
+    transform: translate(-116px, 48px);
+  }
+  39%,
+  48% {
+    transform: translate(464px, 40px);
+  }
+  90% {
+    transform: translate(898px, 76px);
+  }
+  100% {
+    transform: translate(988px, 76px);
+  }
+}
+
+@keyframes christmas-walk {
+  from {
+    transform: translateX(-5px);
+  }
+  to {
+    transform: translateX(22px);
+  }
+}
+
+@keyframes christmas-glow {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes christmas-pendulum {
+  from {
+    rotate: -4deg;
+  }
+  to {
+    rotate: 4deg;
+  }
+}
+
+@keyframes christmas-lightpass {
+  from {
+    transform: translateX(-90%);
+  }
+  to {
+    transform: translateX(90%);
+  }
+}
+
+@keyframes christmas-step-light {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.24);
+  }
+}
+
+.christmas--paused :is(.tram, .walker, .apartment, .pendant, .christmas-step-door),
+.christmas--paused .christmas-display::after {
+  animation-play-state: paused;
+}
+
+@media (max-width: 850px) {
+  .christmas .square {
+    display: none;
+  }
+
+  .christmas-offers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .christmas .header__inner {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+
+  .christmas .brand {
+    gap: 4px;
+  }
+
+  .christmas-brand {
+    width: 29px;
+    height: 29px;
+  }
+
+  .christmas .layout-main {
+    border: 0;
+  }
+
+  .christmas-hero {
+    min-height: 0;
+    padding-top: 55px;
+  }
+
+  .christmas-hero-copy {
+    padding: 3px 16px 16px;
+  }
+
+  .christmas-hero h1 {
+    font-size: clamp(2.52rem, 12vw, 3.6rem);
+  }
+
+  .christmas-hero-art {
+    position: relative;
+    inset: auto;
+    height: clamp(145px, 49vw, 260px);
+  }
+
+  .christmas-hero {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .christmas-hero .christmas-hero-art {
+    display: block;
+    order: 2;
+    margin-bottom: 0;
+    overflow: hidden;
+  }
+
+  .christmas-hero .street-art {
+    position: absolute;
+    left: auto;
+    right: -12px;
+    width: auto;
+    min-width: 100%;
+    height: 100%;
+    mask-image: none;
+  }
+
+  .christmas-hero .star-lantern {
+    inset: 0 auto auto 6%;
+    width: 94px;
+  }
+
+  .christmas-offers {
+    border-inline: 0;
+  }
+
+  .christmas-offers-grid,
+  .christmas app-catalog-page app-async-content .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas :is(.tram, .walker, .apartment, .pendant, .christmas-step-door),
+  .christmas .christmas-display::after {
+    animation: none;
+  }
+
+  .christmas app-product-card :is(.photo, .christmas-display) {
+    transition: none;
+  }
+
+  .christmas .tram {
+    transform: translate(464px, 40px);
+  }
+}

@@ -29,9 +29,9 @@ import com.example.mi_bolt_backend.api.model.ShopAppearance;
 public class ProductsController implements CatalogApi {
 
 	private final CatalogService catalogService;
-	private final HalloweenAppearanceService appearanceService;
+	private final ShopAppearanceService appearanceService;
 
-	public ProductsController(CatalogService catalogService, HalloweenAppearanceService appearanceService) {
+	public ProductsController(CatalogService catalogService, ShopAppearanceService appearanceService) {
 		this.catalogService = catalogService;
 		this.appearanceService = appearanceService;
 	}

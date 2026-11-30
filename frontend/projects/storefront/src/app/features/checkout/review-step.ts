@@ -36,6 +36,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { SHOP_PROMOTION_LABELS } from '../../shared/shell/promotion-labels';
 
 import type { ElementRef } from '@angular/core';
 
@@ -111,6 +112,7 @@ const UNKNOWN_LABEL = '—';
   styleUrl: './review-step.scss',
 })
 export class ReviewStep {
+  protected readonly promotionLabels = inject(SHOP_PROMOTION_LABELS);
   /** The server's recomputed summary. Null only while it loads. */
   readonly summary = input<CheckoutSummary | null>(null);
   readonly cart = input.required<Cart>();

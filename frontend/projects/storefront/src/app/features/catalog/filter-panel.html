@@ -294,7 +294,7 @@
           (click)="togglePromotion()"
         >
           <span class="check">{{ value().activePromotion === true ? '✓' : '' }}</span>
-          <span class="option__label">Aktív halloweeni ajánlatok</span>
+          <span class="option__label">{{ promotionLabels().filter }}</span>
         </button>
       </li>
     </ul>

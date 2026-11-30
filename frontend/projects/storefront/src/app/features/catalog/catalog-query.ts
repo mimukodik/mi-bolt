@@ -350,7 +350,10 @@ export interface AppliedChip {
  * colour; the codec itself stays colour-name-agnostic because the
  * query carries only the code.
  */
-export function buildChips(q: CatalogQuery): readonly AppliedChip[] {
+export function buildChips(
+  q: CatalogQuery,
+  promotionLabel = 'Aktív ajánlatok',
+): readonly AppliedChip[] {
   const chips: AppliedChip[] = [];
   if (q.q !== undefined && q.q.length > 0) {
     chips.push({ id: 'q', name: 'q', label: `Keresés: „${q.q}”` });
@@ -398,7 +401,7 @@ export function buildChips(q: CatalogQuery): readonly AppliedChip[] {
     chips.push({
       id: 'activePromotion',
       name: 'activePromotion',
-      label: 'Aktív halloweeni ajánlatok',
+      label: promotionLabel,
     });
   }
   return chips;

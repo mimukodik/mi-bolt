@@ -1,9 +1,10 @@
-import { Component, computed, input, linkedSignal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { CatalogItem } from '@mi-bolt/api/models/catalog-item';
 import type { ColorOption } from '@mi-bolt/api/models/color-option';
 
+import { SHOP_PROMOTION_LABELS } from '../../shared/shell/promotion-labels';
 import { PriceBlock } from '../../shared/ui/price-block/price-block';
 import { ProductImage, type ImageLike } from '../../shared/ui/product-image/product-image';
 import { HalloweenProductArt } from '../../shared/halloween/halloween-product-art';
@@ -39,9 +40,19 @@ import { HalloweenProductArt } from '../../shared/halloween/halloween-product-ar
   imports: [RouterLink, PriceBlock, ProductImage, HalloweenProductArt],
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
+  host: { '[hidden]': 'offersOnly() && visibleColors().length === 0' },
 })
 export class ProductCard {
   readonly product = input.required<CatalogItem>();
+  readonly offersOnly = input(false);
+  protected readonly promotionLabels = inject(SHOP_PROMOTION_LABELS);
+
+  protected readonly visibleColors = computed(() => {
+    const colors = this.product().colors;
+    return this.offersOnly()
+      ? colors.filter((color) => color.priceMetadata?.activePromotion === true)
+      : colors;
+  });
 
   /** When true the card's photo loads eagerly. The catalogue grid passes
    *  `true` for every card because a page holds at most 24 of them and a
@@ -53,30 +64,32 @@ export class ProductCard {
    *  is the right choice. */
   readonly eager = input<boolean>(false);
 
-  /** Currently selected variant id. `linkedSignal` re-initialises from
-   *  the product's displayed variant whenever the `product` input
-   *  changes, so a card swap resets the selection rather than carrying
-   *  the previous card's choice. */
-  readonly selectedVariantId = linkedSignal(() => this.product().variantId);
+  readonly selectedVariantId = linkedSignal(() => {
+    const displayed = this.product().variantId;
+    if (!this.offersOnly()) return displayed;
+    const colors = this.visibleColors();
+    return colors.some((color) => color.variantId === displayed)
+      ? displayed
+      : (colors[0]?.variantId ?? displayed);
+  });
 
-  /** The matching colour option for the selected variant, or `null` when
-   *  none is present (defensive — the 2.0.0 contract says the displayed
-   *  variant is always in `colors`). */
   readonly selectedColor = computed<ColorOption | null>(
-    () => this.product().colors.find((c) => c.variantId === this.selectedVariantId()) ?? null,
+    () =>
+      this.visibleColors().find((color) => color.variantId === this.selectedVariantId()) ?? null,
   );
 
   selectColor(variantId: string): void {
-    this.selectedVariantId.set(variantId);
+    if (this.visibleColors().some((color) => color.variantId === variantId)) {
+      this.selectedVariantId.set(variantId);
+    }
   }
 
-  /** Money payload for the PriceBlock — prefers the selected colour's
-   *  price, falls back to the item-level price for single-colour items. */
   readonly price = computed(() => this.selectedColor()?.price ?? this.product().price);
 
-  readonly priceMetadata = computed(
-    () => this.selectedColor()?.priceMetadata ?? this.product().priceMetadata,
-  );
+  readonly priceMetadata = computed(() => {
+    const selected = this.selectedColor();
+    return selected === null ? this.product().priceMetadata : selected.priceMetadata;
+  });
   readonly isPromotional = computed(() => this.priceMetadata()?.activePromotion === true);
 
   /** The colour name currently shown on the card. */

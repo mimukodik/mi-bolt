@@ -36,8 +36,9 @@ class HalloweenAppearanceServiceTest {
 		when(repository.lockSettings()).thenReturn(Optional.of(settings));
 	}
 
-	private HalloweenAppearanceService at(Instant instant) {
-		return new HalloweenAppearanceService(repository, Clock.fixed(instant, ZoneOffset.UTC));
+	private ShopAppearanceService at(Instant instant) {
+		return new ShopAppearanceService(new HalloweenAppearanceService(repository),
+				Clock.fixed(instant, ZoneOffset.UTC), false, "", "");
 	}
 
 	@Test
@@ -72,7 +73,7 @@ class HalloweenAppearanceServiceTest {
 
 	@Test
 	void enabledRequiresDatesAndStrictlyIncreasingRangeWithoutChangingSavedData() {
-		HalloweenAppearanceService service = at(START.toInstant());
+		HalloweenAppearanceService service = new HalloweenAppearanceService(repository);
 		assertThatThrownBy(() -> service.replace(new HalloweenAppearanceInput(true), "\"0\""))
 				.isInstanceOfSatisfying(DomainException.class, error -> {
 					assertThat(error.code()).isEqualTo(ErrorCode.VALIDATION_FAILED);
@@ -90,7 +91,7 @@ class HalloweenAppearanceServiceTest {
 
 	@Test
 	void disabledAllowsNoDatesAndValidReplacementReturnsSavedSettings() {
-		HalloweenAppearanceService service = at(START.toInstant());
+		HalloweenAppearanceService service = new HalloweenAppearanceService(repository);
 		assertThat(service.replace(new HalloweenAppearanceInput(false), "\"0\"").getEnabled()).isFalse();
 		assertThat(service.read().getStartsAt()).isNull();
 		assertThat(service.replace(new HalloweenAppearanceInput(true).startsAt(START).endsAt(END), "\"0\"").getStartsAt())
@@ -101,7 +102,7 @@ class HalloweenAppearanceServiceTest {
 
 	@Test
 	void missingAndMalformedAndStaleVersionsPreserveSettings() {
-		HalloweenAppearanceService service = at(START.toInstant());
+		HalloweenAppearanceService service = new HalloweenAppearanceService(repository);
 		for (String header : new String[] {null, "", " "}) {
 			assertThatThrownBy(() -> service.replace(new HalloweenAppearanceInput(false), header))
 					.isInstanceOfSatisfying(DomainException.class, error -> assertThat(error.code()).isEqualTo(ErrorCode.PRECONDITION_REQUIRED));
@@ -117,9 +118,9 @@ class HalloweenAppearanceServiceTest {
 	void missingSingletonIsAServiceFailure() {
 		when(repository.findById(1L)).thenReturn(Optional.empty());
 		when(repository.lockSettings()).thenReturn(Optional.empty());
-		HalloweenAppearanceService service = at(START.toInstant());
+		HalloweenAppearanceService service = new HalloweenAppearanceService(repository);
 		assertThatThrownBy(service::read).isInstanceOf(DomainException.class);
-		assertThatThrownBy(service::shop).isInstanceOf(DomainException.class);
+		assertThatThrownBy(at(START.toInstant())::shop).isInstanceOf(DomainException.class);
 		assertThatThrownBy(() -> service.replace(new HalloweenAppearanceInput(false), "\"0\""))
 				.isInstanceOf(DomainException.class);
 	}

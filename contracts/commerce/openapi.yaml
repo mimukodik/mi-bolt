@@ -84,7 +84,7 @@ paths:
       tags:
       - Catalog
       summary: Read the currently active shop decoration
-      description: Halloween follows its own enabled schedule, independent of product promotions. Active at startsAt inclusive until endsAt exclusive. Responses use Cache-Control no-store.
+      description: Halloween and Christmas each follow their own enabled schedule, independent of product promotions. A decoration is active at startsAt inclusive until endsAt exclusive. Responses use Cache-Control no-store.
       responses:
         '200':
           description: Current appearance and the next relevant schedule boundary.
@@ -2089,9 +2089,12 @@ components:
       additionalProperties: false
       required:
       - halloweenActive
+      - christmasActive
       - serverTime
       properties:
         halloweenActive:
+          type: boolean
+        christmasActive:
           type: boolean
         serverTime:
           type: string
@@ -2099,7 +2102,7 @@ components:
         nextChangeAt:
           type: [string, 'null']
           format: date-time
-          description: Nearest future start or end boundary for an enabled schedule. Absent or null when disabled or already ended.
+          description: Earliest future start or end boundary across the enabled decoration schedules. Absent or null when no enabled schedule has a future boundary.
     Money:
       type: object
       additionalProperties: false
@@ -3061,6 +3064,9 @@ components:
           type: string
           format: date-time
           description: A pending intent reaches a terminal status before this moment.
+        priceRevision:
+          type: string
+          description: Exact cart line-price revision used to create this intent. Absent on intents issued before revision binding was introduced.
     PaymentOutcomeRequest:
       type: object
       additionalProperties: false

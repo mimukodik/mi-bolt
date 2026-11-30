@@ -172,9 +172,10 @@ function makeItem(opts: {
 
 @Component({
   imports: [ProductCard],
-  template: `<app-product-card [product]="product()" />`,
+  template: `<app-product-card [offersOnly]="offersOnly()" [product]="product()" />`,
 })
 class HostComponent {
+  readonly offersOnly = signal(false);
   readonly product = signal<CatalogItem>(
     makeItem({ id: 'p-01', slug: 'demo-one-5g', name: 'Demo One 5G' }),
   );
@@ -595,6 +596,55 @@ describe('MIM-210 colour swatches', () => {
     expect(secondSwatchAfter.getAttribute('aria-pressed')).toBe('true');
     expect(firstSwatchAfter.getAttribute('aria-pressed')).toBe('false');
     expect(photo.getAttribute('src')).toBe(srcBefore);
+  });
+
+  it('applies a promotion only to the selected variant and excludes regular colours in offers mode', () => {
+    const { fixture, host } = setup();
+    const item = makeItem({
+      id: 'p-08',
+      slug: 'demo-pro-5g',
+      name: 'Demo Pro 5G',
+      colorName: 'Grafit',
+      price: 250_000,
+      extraColors: [
+        { colorName: 'Ezüst', swatchHex: '#D5D5D5', price: 320_000 },
+        { colorName: 'Zöld', swatchHex: '#00AA00', price: 260_000 },
+      ],
+    });
+    const [graphite, silver, green] = item.colors;
+    const graphitePromo = { activePromotion: true, referencePrice: money(300_000) };
+    host.product.set({
+      ...item,
+      priceMetadata: graphitePromo,
+      colors: [
+        { ...graphite, priceMetadata: graphitePromo },
+        silver,
+        { ...green, priceMetadata: { activePromotion: true, referencePrice: money(310_000) } },
+      ],
+    });
+    fixture.detectChanges();
+    const root = getRootElement(fixture);
+    expect(queryElement(root, '.promotion-badge').textContent.trim()).toBe('Akciós ajánlat');
+
+    queryAllElements(root, '[data-testid="product-card-swatch"]')[1].click();
+    fixture.detectChanges();
+    expect(root.querySelector('.promotion-badge')).toBeNull();
+    expect(root.querySelector('.card--promotion')).toBeNull();
+
+    host.offersOnly.set(true);
+    fixture.detectChanges();
+    const swatches = queryAllElements(root, '[data-testid="product-card-swatch"]');
+    expect(swatches.map((swatch) => swatch.title)).toEqual(['Grafit', 'Zöld']);
+    expect(swatches[0].getAttribute('aria-pressed')).toBe('true');
+    swatches[1].click();
+    fixture.detectChanges();
+    expect(queryElement(root, '.variant__color').textContent.trim()).toBe('Zöld');
+    expect(
+      queryElement(root, '[data-testid="price-amount"]').textContent.replace(/\s+/g, ' '),
+    ).toContain('260 000');
+    expect(queryAnchor(root, '[data-testid="product-card-cta"]').search).toBe(
+      `?variant=${encodeURIComponent(green.variantId)}`,
+    );
   });
 
   it('a new product input resets the selection to its displayed variant', () => {

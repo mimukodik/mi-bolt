@@ -119,7 +119,6 @@ public class CartService {
 		}
 		else {
 			line.setQuantity(merged, now());
-			line.setUnitPriceHuf(PriceResolver.resolve(variant, clock).amount(), now());
 		}
 		result.markMutated();
 		return finalize(cart, session, result);
@@ -235,15 +234,16 @@ public class CartService {
 					result.add(new CartData.Notice(N_QUANTITY_REDUCED, variant.getId(), variant.getProduct().getName(),
 							new CartData.NoticeParams(null, oldQty, max)));
 				}
-				if (oldPrice != PriceResolver.resolve(variant, clock).amount()) {
-					item.setAcceptedUnitPriceHuf(item.getAcceptedUnitPriceHuf());
-					item.setUnitPriceHuf(PriceResolver.resolve(variant, clock).amount(), now());
-					result.add(new CartData.Notice(N_PRICE_CHANGED, variant.getId(), variant.getProduct().getName(),
-							new CartData.NoticeParams(null, Math.toIntExact(item.getAcceptedUnitPriceHuf()), Math.toIntExact(PriceResolver.resolve(variant, clock).amount()))));
+				long currentPrice = PriceResolver.resolve(variant, clock).amount();
+				long acceptedPrice = item.getAcceptedUnitPriceHuf();
+				if (oldPrice != currentPrice) {
+					item.setAcceptedUnitPriceHuf(acceptedPrice);
+					item.setUnitPriceHuf(currentPrice, now());
+					result.markMutated();
 				}
-				else if (item.getAcceptedUnitPriceHuf() != oldPrice) {
+				if (acceptedPrice != currentPrice) {
 					result.addPending(new CartData.Notice(N_PRICE_CHANGED, variant.getId(), variant.getProduct().getName(),
-							new CartData.NoticeParams(null, Math.toIntExact(item.getAcceptedUnitPriceHuf()), Math.toIntExact(oldPrice))));
+							new CartData.NoticeParams(null, Math.toIntExact(acceptedPrice), Math.toIntExact(currentPrice))));
 				}
 			}
 		}
@@ -297,14 +297,18 @@ public class CartService {
 						.min(Comparator.naturalOrder()).orElse(null));
 	}
 
-	/** Checks the exact latest item snapshot, then records explicit acceptance in this transaction. */
-	public void acceptPrices(ShopSession current, CartData.CartView view, String acceptedRevision) {
+	/** Checks the exact latest item snapshot before a payment or order attempt. */
+	public void verifyPrices(CartData.CartView view, String acceptedRevision) {
 		boolean supplied = acceptedRevision != null;
 		if ((view.priceAcceptanceRequired() && !supplied)
 				|| (supplied && !acceptedRevision.equals(view.priceRevision()))) {
 			throw new DomainException(ErrorCode.PRICE_CHANGED, "Current item prices require explicit acceptance",
 					Map.of("priceRevision", view.priceRevision(), "changes", view.notices()));
 		}
+	}
+
+	/** Records acceptance after the payment checks succeed. */
+	public void acceptPrices(ShopSession current, CartData.CartView view) {
 		if (view.priceAcceptanceRequired()) {
 			Cart cart = loadOrCreateCart(loadSession(current));
 			for (CartItem item : cart.getItems()) {

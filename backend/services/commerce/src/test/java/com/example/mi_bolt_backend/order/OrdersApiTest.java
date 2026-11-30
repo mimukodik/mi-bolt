@@ -3,6 +3,7 @@ package com.example.mi_bolt_backend.order;
 import static com.example.mi_bolt_backend.test.ContractValidation.JSON;
 import static com.example.mi_bolt_backend.test.ContractValidation.validAgainstContract;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -47,6 +48,7 @@ class OrdersApiTest {
 
 	private static final String NAVY_128 = "samsung-galaxy-s25--navy--128";
 	private static final String NAVY_ALT_256 = "samsung-galaxy-s25--navy-alt--256";
+	private static final String SILVER_128 = "samsung-galaxy-s25--silver--128";
 
 	private static final String CONTACT =
 			"\"contact\":{\"fullName\":\"Anna Kovács\",\"email\":\"anna@example.com\",\"phone\":\"+36301234567\"}";
@@ -93,12 +95,21 @@ class OrdersApiTest {
 					.header("Idempotency-Key", "key-" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON))
 					.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PRICE_CHANGED"));
 			String revision = JSON.readTree(reviewed.getResponse().getContentAsString()).get("priceRevision").asText();
+			mockMvc.perform(post("/payment-intents").cookie(cookie(sessionCookie))
+					.header("If-Match", "\"3\"")
+					.header("Idempotency-Key", "key-" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"acceptedPriceRevision\":\"" + revision + "\"}"))
+					.andExpect(status().isPreconditionFailed());
+			mockMvc.perform(get("/cart").cookie(cookie(sessionCookie)))
+					.andExpect(status().isOk()).andExpect(jsonPath("$.priceAcceptanceRequired").value(true))
+					.andExpect(jsonPath("$.priceRevision").value(revision));
 			MvcResult intent = mockMvc.perform(post("/payment-intents").cookie(cookie(sessionCookie))
 					.header("If-Match", reviewed.getResponse().getHeader("ETag"))
 					.header("Idempotency-Key", "key-" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
 					.content("{\"acceptedPriceRevision\":\"" + revision + "\"}"))
 					.andExpect(status().isCreated()).andExpect(validAgainstContract())
-					.andExpect(jsonPath("$.amount.amount").value(originalPrice - 1000)).andReturn();
+					.andExpect(jsonPath("$.amount.amount").value(originalPrice - 1000))
+					.andExpect(jsonPath("$.priceRevision").value(revision)).andReturn();
 			String intentId = JSON.readTree(intent.getResponse().getContentAsString()).get("id").asText();
 			mockMvc.perform(post("/payment-intents/" + intentId + "/outcome").cookie(cookie(sessionCookie))
 					.contentType(MediaType.APPLICATION_JSON).content("{\"outcome\":\"succeeded\"}"))
@@ -114,6 +125,67 @@ class OrdersApiTest {
 		}
 		finally {
 			jdbcTemplate.update("update product_variant set price_huf = ?, stock = ? where id = ?", originalPrice, originalStock, NAVY_128);
+		}
+	}
+
+	@Test
+	void aSameTotalPriceChangeRequiresANewCardIntent() throws Exception {
+		String session = newSession();
+		String etag = completeCardDraft(session);
+		MvcResult added = mockMvc.perform(add(session, "\"" + etag + "\"", SILVER_128, 1))
+				.andExpect(status().isOk()).andReturn();
+		String oldRevision = revisionOf(added);
+		String oldIntent = createResolvedIntent(session, "4");
+		long originalPrice = 299990L;
+		long total = 2 * originalPrice;
+		long newNavy = originalPrice - 1000;
+		long newSilver = originalPrice + 1000;
+		try {
+			jdbcTemplate.update("update product_variant set price_huf = ? where id = ?", newNavy, NAVY_128);
+			jdbcTemplate.update("update product_variant set price_huf = ? where id = ?", newSilver, SILVER_128);
+			MvcResult latest = mockMvc.perform(get("/cart").cookie(cookie(session)))
+					.andExpect(status().isOk()).andExpect(jsonPath("$.subtotal.amount").value(total))
+					.andExpect(jsonPath("$.priceAcceptanceRequired").value(true)).andReturn();
+			String newRevision = revisionOf(latest);
+			assertNotEquals(oldRevision, newRevision);
+
+			mockMvc.perform(post("/orders").cookie(cookie(session))
+					.header("If-Match", latest.getResponse().getHeader("ETag"))
+					.header("Idempotency-Key", "key-" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+					.content(cardOrderBody(oldIntent, newRevision)))
+					.andExpect(status().isConflict()).andExpect(validAgainstContract())
+					.andExpect(jsonPath("$.code").value("PRICE_CHANGED"))
+					.andExpect(jsonPath("$.params.priceRevision").value(newRevision))
+					.andExpect(jsonPath("$.params.paymentIntentId").value(oldIntent));
+
+			MvcResult intent = mockMvc.perform(post("/payment-intents").cookie(cookie(session))
+					.header("If-Match", latest.getResponse().getHeader("ETag"))
+					.header("Idempotency-Key", "key-" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"acceptedPriceRevision\":\"" + newRevision + "\"}"))
+					.andExpect(status().isCreated()).andExpect(validAgainstContract())
+					.andExpect(jsonPath("$.amount.amount").value(total))
+					.andExpect(jsonPath("$.priceRevision").value(newRevision)).andReturn();
+			String newIntent = JSON.readTree(intent.getResponse().getContentAsString()).get("id").asText();
+			mockMvc.perform(post("/payment-intents/" + newIntent + "/outcome").cookie(cookie(session))
+					.contentType(MediaType.APPLICATION_JSON).content("{\"outcome\":\"succeeded\"}"))
+					.andExpect(status().isOk());
+			MvcResult submitted = mockMvc.perform(post("/orders").cookie(cookie(session))
+					.header("If-Match", latest.getResponse().getHeader("ETag"))
+					.header("Idempotency-Key", "key-" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+					.content(cardOrderBody(newIntent, newRevision)))
+					.andExpect(status().isCreated()).andExpect(validAgainstContract())
+					.andExpect(jsonPath("$.total.amount").value(total)).andReturn();
+			String orderId = JSON.readTree(submitted.getResponse().getContentAsString()).get("id").asText();
+
+			jdbcTemplate.update("update product_variant set price_huf = ? where id = ?", originalPrice, NAVY_128);
+			mockMvc.perform(get("/orders/" + orderId).cookie(cookie(session)))
+					.andExpect(status().isOk()).andExpect(validAgainstContract())
+					.andExpect(jsonPath("$.items[*].unitPrice.amount").value(Matchers.containsInAnyOrder((int) newNavy, (int) newSilver)))
+					.andExpect(jsonPath("$.total.amount").value(total));
+		}
+		finally {
+			jdbcTemplate.update("update product_variant set price_huf = ?, stock = 7 where id = ?", originalPrice, NAVY_128);
+			jdbcTemplate.update("update product_variant set price_huf = ?, stock = 6 where id = ?", originalPrice, SILVER_128);
 		}
 	}
 
@@ -488,6 +560,12 @@ class OrdersApiTest {
 			mockMvc.perform(cardOrder(cookie, etag, intentId)).andExpect(status().isCreated());
 			String secondEtag = refillCardDraftAfterAnOrder(cookie);
 
+			// The real race sees the original cart. Bind the fixture to the second cart
+			// so this serial simulation can reach the same database constraint.
+			MvcResult secondCart = mockMvc.perform(get("/cart").cookie(cookie(cookie)))
+					.andExpect(status().isOk()).andReturn();
+			jdbcTemplate.update("update payment_intent set price_revision = ? where id = ?", revisionOf(secondCart), intentId);
+
 			// Stands in for a concurrent request that passed OrderService's check before the
 			// first order committed: existsByPaymentIntentId answers false, so only the
 			// uq_shop_order_payment_intent constraint can refuse the insert. A delegating proxy
@@ -688,6 +766,15 @@ class OrdersApiTest {
 		String cookie = extractCookieValue(result.getResponse().getHeader("Set-Cookie"));
 		assertNotNull(cookie, "the first GET /cart must issue a Set-Cookie");
 		return cookie;
+	}
+
+	private static String revisionOf(MvcResult result) throws Exception {
+		return JSON.readTree(result.getResponse().getContentAsString()).get("priceRevision").asText();
+	}
+
+	private static String cardOrderBody(String intentId, String revision) {
+		return "{\"paymentMethod\":\"card\",\"paymentIntentId\":\"" + intentId
+				+ "\",\"termsVersion\":\"2026-09\",\"acceptedTerms\":true,\"acceptedPriceRevision\":\"" + revision + "\"}";
 	}
 
 	private String createIntent(String cookie, String etag) throws Exception {

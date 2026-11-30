@@ -5,7 +5,7 @@
   [class.sm-card--promo]="isPromotional()"
 >
   @if (isPromotional()) {
-    <span class="promotion-badge">🎃 Halloweeni ajánlat</span>
+    <span class="promotion-badge">{{ promotionLabels().badge }}</span>
   }
   <a
     class="media sm-card__media"
@@ -13,6 +13,7 @@
     [queryParams]="detailsQuery()"
     [routerLink]="detailsLink()"
   >
+    <div aria-hidden="true" class="christmas-display"></div>
     <app-product-image
       aspectRatio="4 / 3"
       data-testid="product-card-image"
@@ -27,9 +28,9 @@
   </a>
 
   <div class="body flex flex-col gap-2 flex-1">
-    @if (product().colors.length > 1) {
+    @if (visibleColors().length > 1) {
       <div aria-label="Szín" class="swatches" data-testid="product-card-swatches" role="group">
-        @for (c of product().colors; track c.variantId) {
+        @for (c of visibleColors(); track c.variantId) {
           <button
             class="swatch"
             data-testid="product-card-swatch"

@@ -1,8 +1,5 @@
 package com.example.mi_bolt_backend.catalog;
 
-import java.time.Clock;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.mi_bolt_backend.api.model.FieldError;
 import com.example.mi_bolt_backend.api.model.HalloweenAppearance;
 import com.example.mi_bolt_backend.api.model.HalloweenAppearanceInput;
-import com.example.mi_bolt_backend.api.model.ShopAppearance;
 import com.example.mi_bolt_backend.problem.DomainException;
 import com.example.mi_bolt_backend.problem.ErrorCode;
 
@@ -21,11 +17,9 @@ import com.example.mi_bolt_backend.problem.ErrorCode;
 @Service
 public class HalloweenAppearanceService {
 	private final HalloweenAppearanceRepository repository;
-	private final Clock clock;
 
-	public HalloweenAppearanceService(HalloweenAppearanceRepository repository, Clock clock) {
+	public HalloweenAppearanceService(HalloweenAppearanceRepository repository) {
 		this.repository = repository;
-		this.clock = clock;
 	}
 
 	@Transactional(readOnly = true)
@@ -42,24 +36,6 @@ public class HalloweenAppearanceService {
 		settings.replace(Boolean.TRUE.equals(input.getEnabled()), input.getStartsAt(), input.getEndsAt());
 		repository.flush();
 		return model(settings);
-	}
-
-	@Transactional(readOnly = true)
-	public ShopAppearance shop() {
-		HalloweenAppearanceSettings settings = repository.findById(1L)
-				.orElseThrow(() -> new DomainException(ErrorCode.SERVICE_UNAVAILABLE));
-		OffsetDateTime now = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
-		boolean valid = settings.isEnabled() && settings.getStartsAt() != null && settings.getEndsAt() != null
-				&& settings.getStartsAt().isBefore(settings.getEndsAt());
-		boolean active = valid && !now.isBefore(settings.getStartsAt()) && now.isBefore(settings.getEndsAt());
-		OffsetDateTime next = null;
-		if (valid && now.isBefore(settings.getStartsAt())) {
-			next = settings.getStartsAt();
-		}
-		else if (active) {
-			next = settings.getEndsAt();
-		}
-		return new ShopAppearance(active, now).nextChangeAt(next);
 	}
 
 	private static HalloweenAppearance model(HalloweenAppearanceSettings settings) {

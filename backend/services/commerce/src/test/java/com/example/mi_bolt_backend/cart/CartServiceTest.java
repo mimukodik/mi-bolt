@@ -96,16 +96,17 @@ class CartServiceTest {
 		assertThat(reread.priceAcceptanceRequired()).isTrue();
 		assertThat(reread.version()).isEqualTo(changed.version());
 		assertThat(reread.notices()).hasSize(1);
-		assertThatThrownBy(() -> service.acceptPrices(session, reread, null))
+		assertThatThrownBy(() -> service.verifyPrices(reread, null))
 				.isInstanceOfSatisfying(DomainException.class, exception ->
 						assertThat(exception.code()).isEqualTo(ErrorCode.PRICE_CHANGED));
 		navy.setPriceHuf(PRICE_HUF - 2000);
 		CartData.CartView changedAgain = service.getCart(session);
 		assertThat(changedAgain.notices().getFirst().params().from()).isEqualTo((int) PRICE_HUF);
-		assertThatThrownBy(() -> service.acceptPrices(session, changedAgain, changed.priceRevision()))
+		assertThatThrownBy(() -> service.verifyPrices(changedAgain, changed.priceRevision()))
 				.isInstanceOfSatisfying(DomainException.class, exception ->
 						assertThat(exception.code()).isEqualTo(ErrorCode.PRICE_CHANGED));
-		service.acceptPrices(session, changedAgain, changedAgain.priceRevision());
+		service.verifyPrices(changedAgain, changedAgain.priceRevision());
+		service.acceptPrices(session, changedAgain);
 		assertThat(service.getCart(session).priceAcceptanceRequired()).isFalse();
 	}
 
@@ -124,9 +125,25 @@ class CartServiceTest {
 		assertThat(changed.priceRevision()).isNotEqualTo(before.priceRevision());
 		assertThat(changed.priceAcceptanceRequired()).isTrue();
 		assertThat(changed.notices()).hasSize(2);
-		assertThatThrownBy(() -> service.acceptPrices(session, changed, null))
+		assertThatThrownBy(() -> service.verifyPrices(changed, null))
 				.isInstanceOfSatisfying(DomainException.class, exception ->
 						assertThat(exception.code()).isEqualTo(ErrorCode.PRICE_CHANGED));
+	}
+
+	@Test
+	void returnToTheAcceptedAmountClearsThePendingNotice() {
+		Cart cart = newCartNow();
+		cart.getItems().add(new CartItem(cart, navy, 1, PRICE_HUF, now()));
+		when(carts.findBySessionIdWithItems(SESSION_ID)).thenReturn(Optional.of(cart));
+		navy.setPriceHuf(PRICE_HUF - 1000);
+		CartData.CartView changed = service.getCart(session);
+		navy.setPriceHuf(PRICE_HUF);
+
+		CartData.CartView restored = service.getCart(session);
+
+		assertThat(restored.priceAcceptanceRequired()).isFalse();
+		assertThat(restored.notices()).isEmpty();
+		assertThat(restored.version()).isGreaterThan(changed.version());
 	}
 
 	@Test
