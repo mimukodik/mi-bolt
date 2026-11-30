@@ -160,6 +160,7 @@ export class ProductFacade {
    *  the load key, so a new visit to the same slug and query reads the
    *  product again instead of keeping what an earlier visit read. */
   private visit = 0;
+  private requestVisit = 0;
 
   /** Read-only view of the current view model — UI binds to this. */
   readonly vm = computed<ProductVm>(() => this.buildVm());
@@ -175,7 +176,8 @@ export class ProductFacade {
             a.visit === b.visit &&
             a.retryNonce === b.retryNonce,
         ),
-        tap(({ slug, variantQuery }) => {
+        tap(({ slug, variantQuery, visit }) => {
+          this.requestVisit = visit;
           this.slugSignal.set(slug);
           this.variantQuerySignal.set(variantQuery);
           this.statusSignal.set('loading');
@@ -244,17 +246,24 @@ export class ProductFacade {
   // ---------------------------------------------------------------------------
 
   /**
-   * Start (or restart) loading the product for the given route. The
-   * URL search params are parsed in-place so callers can hand the raw
-   * `URLSearchParams` from `ActivatedRoute.snapshot.queryParamMap`.
+   * Apply the route's variant to the product already loaded for this visit,
+   * or fetch the product when the slug or visit changes.
    */
   load(slug: string, params: URLSearchParams): void {
-    this.routeChange$.next({
-      kind: 'load',
-      slug,
-      variantQuery: parseVariantQuery(params),
-      visit: this.visit,
-    });
+    const variantQuery = parseVariantQuery(params);
+    const product = this.productSignal();
+    if (product !== null && this.slugSignal() === slug && this.requestVisit === this.visit) {
+      this.variantQuerySignal.set(variantQuery);
+      const selection = selectInitialVariant(product, variantQuery);
+      if (
+        selection.variant.id !== this.currentVariant(product)?.id ||
+        selection.invalidQuery !== this.invalidQuerySignal()
+      ) {
+        this.applyInitialVariant(selection);
+      }
+      return;
+    }
+    this.routeChange$.next({ kind: 'load', slug, variantQuery, visit: this.visit });
   }
 
   /**
@@ -425,10 +434,7 @@ export class ProductFacade {
     this.productSignal.set(product);
     this.priceRefresh.schedule(product.serverTime, product.nextPriceChangeAt);
     this.statusSignal.set('success');
-    this.selectedColorCodeSignal.set(initial.variant.colorCode);
-    this.selectedStorageGbSignal.set(initial.variant.storageGb);
-    this.galleryImageIdSignal.set(null);
-    this.invalidQuerySignal.set(initial.invalidQuery);
+    this.applyInitialVariant(initial);
     // Fire the related list request on its own subscription so a
     // `switchMap` on the product stream cannot drop it. A failure
     // (including a 404 for an unknown slug the related endpoint
@@ -455,6 +461,13 @@ export class ProductFacade {
           this.relatedSignal.set([]);
         },
       });
+  }
+
+  private applyInitialVariant(selection: InitialVariantSelection): void {
+    this.selectedColorCodeSignal.set(selection.variant.colorCode);
+    this.selectedStorageGbSignal.set(selection.variant.storageGb);
+    this.galleryImageIdSignal.set(null);
+    this.invalidQuerySignal.set(selection.invalidQuery);
   }
 
   private applyLookup(

@@ -294,14 +294,7 @@ export class ProductPage {
       this.facade.load(slug, params);
     });
 
-    // Route navigation updates (e.g. browser back / forward) replay
-    // through `queryParamMap` so the page stays in sync with the URL
-    // even when the `slug` input is unchanged. We use the EMITTED
-    // `queryParamMap` (not the route snapshot) so subsequent query
-    // changes within the same component lifetime — e.g. picking a
-    // different variant via `?variant=...` without remounting the
-    // product page — re-parse the *current* params rather than the
-    // snapshot captured at mount time.
+    // Back and Forward can change the query while this component stays mounted.
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((queryParamMap) => {
@@ -309,15 +302,7 @@ export class ProductPage {
         const slug =
           (inputSlug !== '' ? inputSlug : this.route.snapshot.paramMap.get('slug')) ?? '';
         if (slug.length === 0) return;
-        // Skip the reload this page's own `syncVariantQuery()` navigation
-        // triggers: without this guard every swatch click would replay
-        // through `facade.load()`, resetting the status to `loading` and
-        // flashing the skeleton (FIX-23 item 3).
-        const incoming = queryParamMap.get('variant');
-        const applied = this.facade.currentVariantParams().get('variant');
-        if (slug === this.currentSlug() && incoming !== null && incoming === applied) return;
-        const params = paramMapToSearchParams(queryParamMap);
-        this.facade.load(slug, params);
+        this.facade.load(slug, paramMapToSearchParams(queryParamMap));
       });
   }
 

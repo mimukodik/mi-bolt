@@ -3,10 +3,12 @@ import '@angular/compiler';
 
 import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { Location } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
 import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -1006,6 +1008,79 @@ describe('FIX-23 product page ?variant= round trip and not-found state', () => {
     // product — that would flash the skeleton on every swatch click.
     expect(facade.vm().status).toBe('success');
     expect(facade.vm().product).not.toBeNull();
+  });
+
+  it('BOLT-10: Back and Forward restore the storage, price, and offer badge from the URL', async () => {
+    const offerId = 'demo-one-5g-graphite-256';
+    const regularId = 'demo-one-5g-graphite-512';
+    const path = '/telefonok/demo-one-5g';
+    let productReads = 0;
+    server.use(
+      http.get(`${BASE_URL}/products/demo-one-5g`, () => {
+        productReads += 1;
+        return HttpResponse.json({
+          ...DEMO_PRODUCT,
+          variants: DEMO_PRODUCT.variants.map((variant) =>
+            variant.id === offerId
+              ? {
+                  ...variant,
+                  price: { amount: 329_990, currency: 'HUF' },
+                  priceMetadata: { activePromotion: true, referencePrice: variant.price },
+                }
+              : variant,
+          ),
+        });
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([demoSessionInterceptor])),
+        provideApiConfiguration(BASE_URL),
+        provideLocationMocks(),
+        provideRouter(
+          [{ path: 'telefonok/:slug', component: ProductPage }],
+          withComponentInputBinding(),
+        ),
+      ],
+    });
+    TestBed.inject(Router).setUpLocationChangeListener();
+    const location = TestBed.inject(Location);
+    const harness = await RouterTestingHarness.create(`${path}?variant=${offerId}`);
+    const root = harness.routeNativeElement;
+    if (root === null) throw new Error('Expected the product route to be active');
+
+    const expectVariant = async (
+      variant: string,
+      storageGb: number,
+      price: string,
+      onOffer: boolean,
+    ): Promise<void> => {
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(location.path()).toBe(`${path}?variant=${variant}`);
+        expect(
+          queryButton(root, `[data-testid="variant-storage-${String(storageGb)}"]`).getAttribute(
+            'aria-pressed',
+          ),
+        ).toBe('true');
+        expect(
+          queryElement(root, '.buy-box [data-testid="price-amount"]').textContent.replace(
+            /\s+/g,
+            ' ',
+          ),
+        ).toContain(price);
+        expect(root.querySelector('.sale-badge') !== null).toBe(onOffer);
+      });
+    };
+
+    await expectVariant(offerId, 256, '329 990', true);
+    queryButton(root, '[data-testid="variant-storage-512"]').click();
+    await expectVariant(regularId, 512, '378 390', false);
+    location.back();
+    await expectVariant(offerId, 256, '329 990', true);
+    location.forward();
+    await expectVariant(regularId, 512, '378 390', false);
+    expect(productReads).toBe(1);
   });
 
   it('FIX-23-AC04/AC05: an unresolvable ?variant= disables the add control with an explanation, and a valid selection clears it', async () => {
