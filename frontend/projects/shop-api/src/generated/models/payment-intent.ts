@@ -14,6 +14,11 @@ export interface PaymentIntent {
   id: string;
 
   /**
+   * Exact cart line-price revision used to create this intent. Absent on intents issued before revision binding was introduced.
+   */
+  priceRevision?: string;
+
+  /**
    * Where the shopper is sent to authorise the payment.
    */
   redirectUrl: string;

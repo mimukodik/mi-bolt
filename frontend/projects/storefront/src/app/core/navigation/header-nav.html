@@ -12,11 +12,17 @@
         class="brand inline-flex items-center gap-2 no-underline min-h-11"
         routerLink="/"
       >
-        <span
-          aria-hidden="true"
-          class="brand__mark inline-flex items-center justify-center w-9 h-9 rounded-input"
-          >M</span
-        >
+        @if (campaign.active()) {
+          <svg aria-hidden="true" class="christmas-brand" focusable="false" viewBox="0 0 38 38">
+            <use href="#christmas-brand" />
+          </svg>
+        } @else {
+          <span
+            aria-hidden="true"
+            class="brand__mark inline-flex items-center justify-center w-9 h-9 rounded-input"
+            >M</span
+          >
+        }
         <span aria-hidden="true" class="halloween-header-art bd bd-spider"
           ><svg aria-hidden="true" class="sm-spider" focusable="false" viewBox="0 0 26 64">
             <line class="sm-spider__thread" x1="13" x2="13" y1="0" y2="44" />
@@ -73,11 +79,17 @@
         class="brand inline-flex items-center gap-2 no-underline min-h-11"
         routerLink="/"
       >
-        <span
-          aria-hidden="true"
-          class="brand__mark inline-flex items-center justify-center w-9 h-9 rounded-input"
-          >M</span
-        >
+        @if (campaign.active()) {
+          <svg aria-hidden="true" class="christmas-brand" focusable="false" viewBox="0 0 38 38">
+            <use href="#christmas-brand" />
+          </svg>
+        } @else {
+          <span
+            aria-hidden="true"
+            class="brand__mark inline-flex items-center justify-center w-9 h-9 rounded-input"
+            >M</span
+          >
+        }
         <span aria-hidden="true" class="halloween-header-art bd bd-spider"
           ><svg aria-hidden="true" class="sm-spider" focusable="false" viewBox="0 0 26 64">
             <line class="sm-spider__thread" x1="13" x2="13" y1="0" y2="44" />
@@ -105,6 +117,14 @@
             routerLinkActive="is-active"
             [routerLink]="link.routerLink"
             >{{ link.label }}</a
+          >
+        }
+        @if (christmasOffersAvailable()) {
+          <a
+            class="relative inline-flex items-center no-underline min-h-11 px-3"
+            routerLink="/telefonok"
+            [queryParams]="{ activePromotion: true }"
+            >Karácsonyi ajánlatok</a
           >
         }
       </nav>
@@ -211,6 +231,15 @@
           [routerLink]="link.routerLink"
           (click)="closeDrawer()"
           >{{ link.label }}</a
+        >
+      }
+      @if (christmasOffersAvailable()) {
+        <a
+          class="block no-underline"
+          routerLink="/telefonok"
+          [queryParams]="{ activePromotion: true }"
+          (click)="closeDrawer()"
+          >Karácsonyi ajánlatok</a
         >
       }
     </app-mobile-drawer>

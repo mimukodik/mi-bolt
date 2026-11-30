@@ -28,19 +28,22 @@ function timestampKey(value: string): string | null {
 }
 
 export function appearanceHandlers(db: MockDb): HttpHandler[] {
-  const path = '*/api/v1/admin/halloween-appearance';
+  return [...campaignHandlers(db, 'halloween'), ...campaignHandlers(db, 'christmas')];
+}
+
+function campaignHandlers(db: MockDb, campaign: keyof MockDb['appearances']): HttpHandler[] {
+  const path = `*/api/v1/admin/${campaign}-appearance`;
   return [
-    http.get(
-      path,
-      ({ request }) =>
-        sessionRejection(db) ??
-        (firstQueryKey(request) === undefined
-          ? undefined
-          : unknownQueryParameter(firstQueryKey(request) ?? '')) ??
-        HttpResponse.json(db.appearance, {
-          headers: { ETag: `"${String(db.appearance.version)}"`, 'Cache-Control': 'no-store' },
-        }),
-    ),
+    http.get(path, ({ request }) => {
+      const rejection = sessionRejection(db);
+      if (rejection !== undefined) return rejection;
+      const query = firstQueryKey(request);
+      if (query !== undefined) return unknownQueryParameter(query);
+      const current = db.appearances[campaign];
+      return HttpResponse.json(current, {
+        headers: { ETag: `"${String(current.version)}"`, 'Cache-Control': 'no-store' },
+      });
+    }),
     http.put(path, async ({ request }) => {
       const rejection = csrfRejection(db, request) ?? sessionRejection(db);
       if (rejection !== undefined) return rejection;
@@ -49,11 +52,12 @@ export function appearanceHandlers(db: MockDb): HttpHandler[] {
       const match = request.headers.get('If-Match');
       if (match === null || match.trim() === '')
         return problem(428, 'PRECONDITION_REQUIRED', 'If-Match required');
-      if (match.trim() !== `"${String(db.appearance.version)}"` || db.scenario === 'save-conflict')
-        return problem(412, 'APPEARANCE_VERSION_CONFLICT', 'Appearance version conflict', {
-          params: { expected: db.appearance.version, received: match },
-        });
       const body = await readJsonObject(request, ['enabled', 'startsAt', 'endsAt']);
+      const current = db.appearances[campaign];
+      if (match.trim() !== `"${String(current.version)}"` || db.scenario === 'save-conflict')
+        return problem(412, 'APPEARANCE_VERSION_CONFLICT', 'Appearance version conflict', {
+          params: { expected: current.version, received: match },
+        });
       if (body === undefined) return malformedBody();
       if (body['enabled'] === null || body['enabled'] === undefined)
         return bodyViolations([fieldError('/enabled', 'REQUIRED')]);
@@ -93,24 +97,27 @@ export function appearanceHandlers(db: MockDb): HttpHandler[] {
         });
       const normalizedStart = start === null ? null : `${toUtcInput(start)}Z`;
       const normalizedEnd = end === null ? null : `${toUtcInput(end)}Z`;
+      const firstChristmasSave = campaign === 'christmas' && current.version === 0;
       const changed =
-        enabled !== db.appearance.enabled ||
+        firstChristmasSave ||
+        enabled !== current.enabled ||
         (start === null ? null : timestampKey(start)) !==
-          (db.appearance.startsAt === null || db.appearance.startsAt === undefined
+          (current.startsAt === null || current.startsAt === undefined
             ? null
-            : timestampKey(db.appearance.startsAt)) ||
+            : timestampKey(current.startsAt)) ||
         (end === null ? null : timestampKey(end)) !==
-          (db.appearance.endsAt === null || db.appearance.endsAt === undefined
+          (current.endsAt === null || current.endsAt === undefined
             ? null
-            : timestampKey(db.appearance.endsAt));
-      db.appearance = {
+            : timestampKey(current.endsAt));
+      const saved = {
         enabled,
         startsAt: normalizedStart,
         endsAt: normalizedEnd,
-        version: db.appearance.version + (changed ? 1 : 0),
+        version: current.version + (changed ? 1 : 0),
       };
-      return HttpResponse.json(db.appearance, {
-        headers: { ETag: `"${String(db.appearance.version)}"`, 'Cache-Control': 'no-store' },
+      db.appearances[campaign] = saved;
+      return HttpResponse.json(saved, {
+        headers: { ETag: `"${String(saved.version)}"`, 'Cache-Control': 'no-store' },
       });
     }),
   ];

@@ -30,6 +30,7 @@ import { http, HttpResponse, passthrough, type HttpHandler } from 'msw';
 import { setupWorker } from 'msw/browser';
 
 import { halloweenFixture } from './catalog/halloween-fixture';
+import { christmasFixture } from './catalog/christmas-fixture';
 import catalogFixture from '../../../docs/api/fixtures/catalog.json';
 import { createHandlers, type CreateHandlersOptions } from './create-handlers';
 import { createDemoGateHandler } from './demo/demo-access';
@@ -99,7 +100,9 @@ export function resolveBrowserHandlerOptions(
     loadCatalogFixture(
       scenario.name === 'halloween'
         ? halloweenFixture(catalogFixture, clock.now())
-        : catalogFixture,
+        : scenario.name === 'christmas'
+          ? christmasFixture(catalogFixture, clock.now())
+          : catalogFixture,
     );
   }
   const persistence = createBrowserPersistence({ nowMs: () => Date.parse(clock.now()) });

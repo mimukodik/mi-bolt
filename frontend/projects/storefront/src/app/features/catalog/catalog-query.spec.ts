@@ -103,7 +103,7 @@ describe('active promotion URL', () => {
     expect(query.featured).toBe(true);
     expect(serializeCatalogQuery(query).get('activePromotion')).toBe('true');
     expect(buildChips(query).find((chip) => chip.name === 'activePromotion')?.label).toBe(
-      'Aktív halloweeni ajánlatok',
+      'Aktív ajánlatok',
     );
     expect(parseCatalogQuery(serializeCatalogQuery(query))).toEqual(query);
   });

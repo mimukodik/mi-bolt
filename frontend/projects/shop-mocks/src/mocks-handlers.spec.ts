@@ -220,6 +220,7 @@ describe('T05-AC03 / T05-AC04 persistence', () => {
           returnUrl: '/penztar?paymentIntentId=pi-1',
           status: 'requires_action',
           amount: { amount: 683_980, currency: 'HUF' },
+          priceRevision: 'price-snapshot-1',
         },
       ],
       receipts: [

@@ -1,5 +1,5 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 
 import { HeaderNav, type HeaderVariant } from '../../core/navigation/header-nav';
 import { FooterNav } from '../../core/navigation/footer-nav';
@@ -8,6 +8,9 @@ import { PERSISTENCE_MODE, SNAPSHOT_DISCARD } from '../../core/persistence-mode'
 import { PromotionStrip } from './promotion-strip';
 import { DemoNotice } from './demo-notice';
 import { ShopAppearanceFacade } from './shop-appearance.facade';
+import { CHRISTMAS_CAMPAIGN, christmasCampaign } from './christmas-campaign';
+import { SHOP_PROMOTION_LABELS, seasonalPromotionLabels } from './promotion-labels';
+import { ChristmasScenery } from '../christmas/christmas-scenery';
 
 /**
  * `AppShell` is the shared chrome (header + footer) rendered around
@@ -26,20 +29,34 @@ import { ShopAppearanceFacade } from './shop-appearance.facade';
  */
 @Component({
   selector: 'app-app-shell',
-  imports: [HeaderNav, FooterNav, DemoNotice, PromotionStrip],
+  imports: [HeaderNav, FooterNav, DemoNotice, PromotionStrip, RouterLink, ChristmasScenery],
+  providers: [
+    { provide: CHRISTMAS_CAMPAIGN, useFactory: christmasCampaign },
+    { provide: SHOP_PROMOTION_LABELS, useFactory: seasonalPromotionLabels },
+  ],
   templateUrl: './app-shell.html',
   host: {
     '[class.halloween]': 'showHalloween()',
     '[class.sm--motion]': 'showHalloween()',
     '[class.sm--deco]': 'showHalloween()',
     '[class.bd-wait]': 'showHalloween() && !decorationsReady()',
+    '[class.christmas]': 'showChristmas()',
+    '[class.christmas--paused]': 'showChristmas() && motionPaused()',
   },
   styleUrl: './app-shell.scss',
 })
 export class AppShell {
   protected readonly decorationsReady = signal(false);
   private readonly appearance = inject(ShopAppearanceFacade);
-  protected readonly showHalloween = this.appearance.halloweenActive;
+  protected readonly showChristmas = this.appearance.christmasActive;
+  protected readonly showHalloween = computed(
+    () => this.appearance.halloweenActive() && !this.showChristmas(),
+  );
+  protected readonly motionPaused = this.appearance.motionPaused;
+
+  protected toggleMotion(): void {
+    this.appearance.toggleMotion();
+  }
 
   constructor() {
     effect((cleanup) => {

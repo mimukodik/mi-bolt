@@ -1,16 +1,14 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../api/generated/admin-api';
-import { getHalloweenAppearance } from '../../api/generated/fn/admin-campaign-settings/get-halloween-appearance';
-import { updateHalloweenAppearance } from '../../api/generated/fn/admin-campaign-settings/update-halloween-appearance';
-import type { HalloweenAppearance } from '../../api/generated/models/halloween-appearance';
-import type { HalloweenAppearanceInput } from '../../api/generated/models/halloween-appearance-input';
 import { withIfMatch } from '../../core/api/if-match.interceptor';
 import { fieldErrorsOf, problemOf } from '../../core/api/problem';
 import type { WireFieldError } from '../../shared/forms/server-errors';
+import { APPEARANCE_CAMPAIGN } from './appearance-campaign';
+import type { Appearance, AppearanceInput } from './appearance-campaign';
 
 export type AppearanceSaveResult =
-  | { kind: 'saved'; value: HalloweenAppearance }
+  | { kind: 'saved'; value: Appearance }
   | { kind: 'invalid'; errors: readonly WireFieldError[] }
   | { kind: 'conflict' }
   | { kind: 'failed' };
@@ -18,15 +16,16 @@ export type AppearanceSaveResult =
 @Injectable()
 export class AppearanceStore {
   private readonly api = inject(AdminApi);
-  readonly stored = signal<HalloweenAppearance | null>(null);
+  private readonly campaign = inject(APPEARANCE_CAMPAIGN);
+  readonly stored = signal<Appearance | null>(null);
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
 
-  async load(): Promise<HalloweenAppearance | null> {
+  async load(): Promise<Appearance | null> {
     this.loading.set(true);
     this.loadFailed.set(false);
     try {
-      const value = await firstValueFrom(this.api.invoke(getHalloweenAppearance));
+      const value = await firstValueFrom(this.api.invoke(this.campaign.load));
       this.stored.set(value);
       return value;
     } catch {
@@ -37,16 +36,12 @@ export class AppearanceStore {
     }
   }
 
-  async save(body: HalloweenAppearanceInput): Promise<AppearanceSaveResult> {
+  async save(body: AppearanceInput): Promise<AppearanceSaveResult> {
     const current = this.stored();
     if (current === null) return { kind: 'failed' };
     try {
       const value = await firstValueFrom(
-        this.api.invoke(
-          updateHalloweenAppearance,
-          { body },
-          withIfMatch(`"${String(current.version)}"`),
-        ),
+        this.api.invoke(this.campaign.save, { body }, withIfMatch(`"${String(current.version)}"`)),
       );
       this.stored.set(value);
       return { kind: 'saved', value };

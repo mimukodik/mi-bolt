@@ -387,16 +387,35 @@ function readOrigin(scope: Record<string, unknown>): string {
   return typeof origin === 'string' ? origin : '';
 }
 
-/** Public handler factory. Hands the four handlers back to the registry. */
+interface DecorationWindow {
+  start: number;
+  end: number;
+}
+
+function decorationWindow(
+  scenario: string,
+  season: string,
+  origin: number,
+): DecorationWindow | undefined {
+  if (scenario !== season && !scenario.startsWith(`${season}-appearance-`)) return undefined;
+  return {
+    start: origin + (scenario === `${season}-appearance-future` ? 60_000 : -60_000),
+    end: origin + (scenario === `${season}-appearance-expired` ? -1 : 120_000),
+  };
+}
+
+function nextDecorationChange(window: DecorationWindow | undefined, now: number): number {
+  if (window === undefined || now >= window.end) return Infinity;
+  return now < window.start ? window.start : window.end;
+}
+
+/** Public handler factory. */
 export function buildCatalogHandlers(options: CreateHandlersOptions): readonly RequestHandler[] {
   const origin = Date.parse(options.clock.now());
+  const scenario = options.scenario.name;
   // Explicit demonstration scenarios only; ordinary fixtures stay undecorated.
-  const start =
-    origin + (options.scenario.name === 'halloween-appearance-future' ? 60_000 : -60_000);
-  const end = origin + (options.scenario.name === 'halloween-appearance-expired' ? -1 : 120_000);
-  const enabled =
-    options.scenario.name === 'halloween' ||
-    options.scenario.name.startsWith('halloween-appearance-');
+  const halloween = decorationWindow(scenario, 'halloween', origin);
+  const christmas = decorationWindow(scenario, 'christmas', origin);
   return [
     http.get(`${options.apiRoot}/shop-appearance`, ({ request }) => {
       const unknown = new URL(request.url).searchParams.keys().next().value;
@@ -404,15 +423,16 @@ export function buildCatalogHandlers(options: CreateHandlersOptions): readonly R
         return invalidRequest(options, { kind: 'unknown-parameter', parameter: unknown });
       const serverTime = options.clock.now();
       const now = Date.parse(serverTime);
+      const next = Math.min(
+        nextDecorationChange(halloween, now),
+        nextDecorationChange(christmas, now),
+      );
       return HttpResponse.json(
         {
-          halloweenActive: enabled && now >= start && now < end,
+          halloweenActive: halloween !== undefined && now >= halloween.start && now < halloween.end,
+          christmasActive: christmas !== undefined && now >= christmas.start && now < christmas.end,
           serverTime,
-          ...(enabled && now < start
-            ? { nextChangeAt: new Date(start).toISOString() }
-            : enabled && now < end
-              ? { nextChangeAt: new Date(end).toISOString() }
-              : {}),
+          ...(Number.isFinite(next) ? { nextChangeAt: new Date(next).toISOString() } : {}),
         },
         { headers: { 'Cache-Control': 'no-store' } },
       );

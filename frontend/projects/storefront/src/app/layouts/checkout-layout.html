@@ -12,6 +12,9 @@
           [class.is-current]="item.key === step()"
           [class.is-done]="isStepComplete($index) && item.key !== step()"
         >
+          <svg aria-hidden="true" class="christmas-step-door" focusable="false" viewBox="0 0 68 42">
+            <use [attr.href]="`#christmas-door-${$index}`" />
+          </svg>
           @if (isStepComplete($index)) {
             <span
               aria-hidden="true"

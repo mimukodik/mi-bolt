@@ -1,14 +1,9 @@
-import { HttpContext } from '@angular/common/http';
-import { PROMOTION_PROBE } from '../../core/price-cache.interceptor';
-import { Component, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, viewChild } from '@angular/core';
 import type { ElementRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { take } from 'rxjs';
-import { Api } from '@mi-bolt/api/api';
-import { listProducts } from '@mi-bolt/api/fn/catalog/list-products';
-import { PriceRefresh } from '../utils/price-refresh';
 import { ShopAppearanceFacade } from './shop-appearance.facade';
 import { promotionMotion } from '../halloween/promotion-motion';
+import { ActiveOffers } from './active-offers';
 
 @Component({
   selector: 'app-promotion-strip',
@@ -53,18 +48,19 @@ import { promotionMotion } from '../halloween/promotion-motion';
   `,
 })
 export class PromotionStrip {
-  private readonly api = inject(Api);
-  private readonly refresh = new PriceRefresh(inject(DestroyRef), () => {
-    this.load();
-  });
-  protected readonly active = signal(false);
+  private readonly offers = inject(ActiveOffers);
   private readonly appearance = inject(ShopAppearanceFacade);
+  protected readonly active = computed(() => this.offers.items().length > 0);
+  protected readonly christmas = this.appearance.christmasActive;
+  protected readonly halloween = computed(
+    () => this.appearance.halloweenActive() && !this.christmas(),
+  );
   private readonly promotionLink = viewChild<ElementRef<HTMLAnchorElement>>('promotionLink');
 
   constructor() {
     effect((onCleanup) => {
       const bar = this.promotionLink()?.nativeElement;
-      const themed = this.appearance.halloweenActive();
+      const themed = this.halloween();
       if (bar === undefined || !themed || typeof bar.animate !== 'function') return;
       const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
       if (preference.matches) return;
@@ -78,25 +74,5 @@ export class PromotionStrip {
         preference.removeEventListener('change', changed);
       });
     });
-    this.load();
-  }
-
-  private load(): void {
-    this.api
-      .invoke(
-        listProducts,
-        { activePromotion: true, pageSize: 12 },
-        new HttpContext().set(PROMOTION_PROBE, true),
-      )
-      .pipe(take(1))
-      .subscribe({
-        next: (page) => {
-          this.active.set(page.total > 0);
-          this.refresh.schedule(page.serverTime, page.nextPriceChangeAt);
-        },
-        error: () => {
-          this.active.set(false);
-        },
-      });
   }
 }

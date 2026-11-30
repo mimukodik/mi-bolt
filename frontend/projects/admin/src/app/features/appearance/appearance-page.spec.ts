@@ -5,16 +5,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { provideApiConfiguration } from '../../api/generated/api-configuration';
 import { ifMatchInterceptor } from '../../core/api/if-match.interceptor';
 import { AppearancePage } from './appearance-page';
+import { APPEARANCE_CAMPAIGN, APPEARANCE_CAMPAIGNS } from './appearance-campaign';
+import type { AppearanceCampaign } from './appearance-campaign';
 
-const path = '/api/v1/admin/halloween-appearance';
 afterEach(() => TestBed.resetTestingModule());
-async function setup(): Promise<{ page: AppearancePage; http: HttpTestingController }> {
+async function setup(
+  campaign: AppearanceCampaign,
+  path: string,
+): Promise<{ page: AppearancePage; http: HttpTestingController }> {
   TestBed.configureTestingModule({
     imports: [AppearancePage],
     providers: [
       provideHttpClient(withInterceptors([ifMatchInterceptor])),
       provideHttpClientTesting(),
       provideApiConfiguration('/api/v1'),
+      { provide: APPEARANCE_CAMPAIGN, useValue: campaign },
     ],
   });
   const fixture = TestBed.createComponent(AppearancePage);
@@ -23,10 +28,23 @@ async function setup(): Promise<{ page: AppearancePage; http: HttpTestingControl
   await fixture.whenStable();
   return { page: fixture.componentInstance, http };
 }
-const draft = { enabled: true, startsAt: '2026-10-30T18:00:00', endsAt: '2026-11-02T06:00:00' };
-describe('Halloween appearance admin', () => {
+const cases = [
+  {
+    name: 'Halloween',
+    campaign: APPEARANCE_CAMPAIGNS.halloween,
+    path: '/api/v1/admin/halloween-appearance',
+    draft: { enabled: true, startsAt: '2026-10-30T18:00:00', endsAt: '2026-11-02T06:00:00' },
+  },
+  {
+    name: 'Christmas',
+    campaign: APPEARANCE_CAMPAIGNS.christmas,
+    path: '/api/v1/admin/christmas-appearance',
+    draft: { enabled: true, startsAt: '2026-12-01T18:00:00', endsAt: '2027-01-07T06:00:00' },
+  },
+];
+describe.each(cases)('$name appearance admin', ({ campaign, path, draft }) => {
   it('validates required/calendar/range fields without losing input', async () => {
-    const { page, http } = await setup();
+    const { page, http } = await setup(campaign, path);
     page.model.set({
       enabled: true,
       startsAt: '2026-02-30T18:00:00',
@@ -44,7 +62,7 @@ describe('Halloween appearance admin', () => {
     http.verify();
   });
   it('preserves the draft when conflict refresh fails and the visible retry succeeds', async () => {
-    const { page, http } = await setup();
+    const { page, http } = await setup(campaign, path);
     page.model.set(draft);
     page.status.set('conflict');
     const failed = page.refreshVersion();
@@ -56,14 +74,14 @@ describe('Halloween appearance admin', () => {
     await retry;
     expect(page.model()).toEqual(draft);
     expect(page.status()).toBe('refreshed');
-    page.model.set({ ...draft, startsAt: '2026-10-30T18:00:00.000000001' });
+    page.model.set({ ...draft, startsAt: `${draft.startsAt}.000000001` });
     TestBed.tick();
     expect(page.form.startsAt().invalid()).toBe(true);
     http.verify();
   });
 
   it('sends UTC times and version, preserving input and field errors after 422', async () => {
-    const { page, http } = await setup();
+    const { page, http } = await setup(campaign, path);
     page.model.set(draft);
     page.onSubmit(new Event('submit'));
     await vi.waitFor(() => {
@@ -96,7 +114,7 @@ describe('Halloween appearance admin', () => {
     http.verify();
   });
   it('keeps the draft through conflict and refresh, then explicitly saves current version', async () => {
-    const { page, http } = await setup();
+    const { page, http } = await setup(campaign, path);
     page.model.set(draft);
     page.onSubmit(new Event('submit'));
     await vi.waitFor(() => {

@@ -5,6 +5,10 @@ export type { GetHalloweenAppearance$Params as GetHalloweenAppearance$Params } f
 export { getHalloweenAppearance as getHalloweenAppearance } from './fn/admin-campaign-settings/get-halloween-appearance';
 export type { UpdateHalloweenAppearance$Params as UpdateHalloweenAppearance$Params } from './fn/admin-campaign-settings/update-halloween-appearance';
 export { updateHalloweenAppearance as updateHalloweenAppearance } from './fn/admin-campaign-settings/update-halloween-appearance';
+export type { GetChristmasAppearance$Params as GetChristmasAppearance$Params } from './fn/admin-campaign-settings/get-christmas-appearance';
+export { getChristmasAppearance as getChristmasAppearance } from './fn/admin-campaign-settings/get-christmas-appearance';
+export type { UpdateChristmasAppearance$Params as UpdateChristmasAppearance$Params } from './fn/admin-campaign-settings/update-christmas-appearance';
+export { updateChristmasAppearance as updateChristmasAppearance } from './fn/admin-campaign-settings/update-christmas-appearance';
 export type { GetAdminSession$Params as GetAdminSession$Params } from './fn/admin-auth/get-admin-session';
 export { getAdminSession as getAdminSession } from './fn/admin-auth/get-admin-session';
 export type { LoginAdmin$Params as LoginAdmin$Params } from './fn/admin-auth/login-admin';

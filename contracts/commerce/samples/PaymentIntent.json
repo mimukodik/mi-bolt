@@ -8,5 +8,6 @@
   "redirectUrl": "/demo-fizetes/?intent=demo-payment-intent-001",
   "returnUrl": "/checkout/return?intent=demo-payment-intent-001",
   "createdAt": "2026-09-23T17:30:00Z",
-  "expiresAt": "2026-09-23T18:30:00Z"
+  "expiresAt": "2026-09-23T18:30:00Z",
+  "priceRevision": "10ac07e4a36ee8dd5f80e399276251df0df7e49c117eba87df647d97a207a101"
 }

@@ -206,7 +206,7 @@ class PaymentIntentServiceTest {
 	@Test
 	void expiredPendingIntentReadsAsDeclined() {
 		PaymentIntent intent = new PaymentIntent("pi-1", session, "pending", 100L, "/r", "/x",
-				now().minusMinutes(31), now().minusSeconds(1));
+				now().minusMinutes(31), now().minusSeconds(1), null);
 		when(intents.findByIdAndSessionId("pi-1", SESSION_ID)).thenReturn(Optional.of(intent));
 
 		OrderData.IntentView view = service.get(session, "pi-1");
@@ -218,7 +218,7 @@ class PaymentIntentServiceTest {
 	@Test
 	void succeededIntentIsNotTouchedByExpiry() {
 		PaymentIntent intent = new PaymentIntent("pi-1", session, "succeeded", 100L, "/r", "/x",
-				now().minusMinutes(31), now().minusSeconds(1));
+				now().minusMinutes(31), now().minusSeconds(1), null);
 		when(intents.findByIdAndSessionId("pi-1", SESSION_ID)).thenReturn(Optional.of(intent));
 
 		OrderData.IntentView view = service.get(session, "pi-1");
@@ -232,7 +232,7 @@ class PaymentIntentServiceTest {
 	@Test
 	void resolveSetsTheOutcomeOnce() {
 		PaymentIntent intent = new PaymentIntent("pi-1", session, "requires_action", 100L, "/r", "/x",
-				now(), now().plusMinutes(30));
+				now(), now().plusMinutes(30), null);
 		when(intents.findByIdAndSessionId("pi-1", SESSION_ID)).thenReturn(Optional.of(intent));
 
 		OrderData.IntentView view = service.resolve(session, "pi-1", "succeeded");
@@ -244,7 +244,7 @@ class PaymentIntentServiceTest {
 	@Test
 	void resolveOnAResolvedIntentIs409() {
 		PaymentIntent intent = new PaymentIntent("pi-1", session, "succeeded", 100L, "/r", "/x",
-				now(), now().plusMinutes(30));
+				now(), now().plusMinutes(30), null);
 		when(intents.findByIdAndSessionId("pi-1", SESSION_ID)).thenReturn(Optional.of(intent));
 
 		assertThatThrownBy(() -> service.resolve(session, "pi-1", "succeeded"))
@@ -259,7 +259,7 @@ class PaymentIntentServiceTest {
 	@Test
 	void resolveOnAPendingIntentIs409() {
 		PaymentIntent intent = new PaymentIntent("pi-1", session, "pending", 100L, "/r", "/x",
-				now(), now().plusMinutes(30));
+				now(), now().plusMinutes(30), null);
 		when(intents.findByIdAndSessionId("pi-1", SESSION_ID)).thenReturn(Optional.of(intent));
 
 		assertThatThrownBy(() -> service.resolve(session, "pi-1", "succeeded"))
@@ -274,7 +274,7 @@ class PaymentIntentServiceTest {
 	@Test
 	void resolveOnAnExpiredIntentIs409() {
 		PaymentIntent intent = new PaymentIntent("pi-1", session, "requires_action", 100L, "/r", "/x",
-				now().minusMinutes(31), now().minusSeconds(1));
+				now().minusMinutes(31), now().minusSeconds(1), null);
 		when(intents.findByIdAndSessionId("pi-1", SESSION_ID)).thenReturn(Optional.of(intent));
 
 		assertThatThrownBy(() -> service.resolve(session, "pi-1", "succeeded"))
@@ -305,7 +305,7 @@ class PaymentIntentServiceTest {
 		OffsetDateTime createdAt = now();
 		OffsetDateTime expiresAt = now().plusMinutes(30);
 		PaymentIntent intent = new PaymentIntent("pi-1", session, "requires_action", 300480L,
-				"/demo-fizetes/pi-1", "/penztar?paymentIntentId=pi-1", createdAt, expiresAt);
+				"/demo-fizetes/pi-1", "/penztar?paymentIntentId=pi-1", createdAt, expiresAt, null);
 		when(intents.findByIdAndSessionId("pi-1", SESSION_ID)).thenReturn(Optional.of(intent));
 
 		OrderData.IntentView view = service.get(session, "pi-1");

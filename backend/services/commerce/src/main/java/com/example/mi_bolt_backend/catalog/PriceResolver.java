@@ -9,8 +9,11 @@ public final class PriceResolver {
 	}
 
 	public static CatalogData.PriceData resolve(ProductVariant variant, Clock clock) {
+		return resolve(variant, OffsetDateTime.now(clock));
+	}
+
+	public static CatalogData.PriceData resolve(ProductVariant variant, OffsetDateTime now) {
 		Product product = variant.getProduct();
-		OffsetDateTime now = OffsetDateTime.now(clock);
 		OffsetDateTime start = product.getPromotionStartsAt();
 		OffsetDateTime end = product.getPromotionEndsAt();
 		boolean enabled = Boolean.TRUE.equals(product.getPromotionEnabled()) && start != null && end != null;

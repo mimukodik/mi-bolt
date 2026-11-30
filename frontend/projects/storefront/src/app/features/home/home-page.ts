@@ -3,11 +3,15 @@ import { take } from 'rxjs';
 
 import { PriceRefresh } from '../../shared/utils/price-refresh';
 import { Api } from '@mi-bolt/api/api';
+import { RouterLink } from '@angular/router';
 import { listProducts } from '@mi-bolt/api/fn/catalog/list-products';
 
 import { Hero } from './hero';
 import { FeaturedProducts, type FeaturedState } from './featured-products';
 import { HowDemoWorks } from './how-demo-works';
+import { ProductCard } from '../catalog/product-card';
+import { ChristmasHero } from '../../shared/christmas/christmas-hero';
+import { CHRISTMAS_CAMPAIGN } from '../../shared/shell/christmas-campaign';
 
 /**
  * `HomePage` — the marketing entry screen (S1).
@@ -31,12 +35,13 @@ import { HowDemoWorks } from './how-demo-works';
  */
 @Component({
   selector: 'app-home-page',
-  imports: [Hero, FeaturedProducts, HowDemoWorks],
+  imports: [Hero, FeaturedProducts, HowDemoWorks, ProductCard, ChristmasHero, RouterLink],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })
 export class HomePage {
   private readonly api = inject(Api);
+  protected readonly campaign = inject(CHRISTMAS_CAMPAIGN);
   private readonly priceRefresh = new PriceRefresh(inject(DestroyRef), () => {
     this.loadFeatured();
   });

@@ -84,7 +84,7 @@ paths:
       tags:
       - Catalog
       summary: Read the currently active shop decoration
-      description: Halloween follows its own enabled schedule, independent of product promotions. Active at startsAt inclusive until endsAt exclusive. Responses use Cache-Control no-store.
+      description: Halloween and Christmas each follow their own enabled schedule, independent of product promotions. A decoration is active at startsAt inclusive until endsAt exclusive. Responses use Cache-Control no-store.
       responses:
         '200':
           description: Current appearance and the next relevant schedule boundary.
@@ -153,6 +153,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HalloweenAppearance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          description: Stale or malformed version. Code APPEARANCE_VERSION_CONFLICT with params.expected and params.received.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /admin/christmas-appearance:
+    get:
+      operationId: getChristmasAppearance
+      tags:
+      - AdminCampaignSettings
+      summary: Read the independent Christmas decoration schedule
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: Effective settings. Deployment defaults apply until the first admin save.
+          headers:
+            ETag:
+              $ref: '#/components/headers/AppearanceETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChristmasAppearance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      operationId: updateChristmasAppearance
+      tags:
+      - AdminCampaignSettings
+      summary: Replace the Christmas decoration schedule
+      description: Enabled settings require both dates and startsAt before endsAt. A failed write preserves saved settings. Missing If-Match is 428; stale or malformed is 412 APPEARANCE_VERSION_CONFLICT.
+      security:
+      - adminSession: []
+      parameters:
+      - $ref: '#/components/parameters/AppearanceIfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChristmasAppearanceInput'
+      responses:
+        '200':
+          description: Saved settings and their new version.
+          headers:
+            ETag:
+              $ref: '#/components/headers/AppearanceETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChristmasAppearance'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2084,14 +2152,51 @@ components:
           type: integer
           format: int64
           minimum: 0
+    ChristmasAppearanceInput:
+      type: object
+      additionalProperties: false
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+      description: Replacement decoration settings. Dates may be absent or null when disabled. Enabled requires both dates and startsAt before endsAt. Timestamps must be exactly representable at PostgreSQL microsecond precision; finer instants receive 422 DATETIME_PRECISION.
+    ChristmasAppearance:
+      type: object
+      additionalProperties: false
+      required:
+      - enabled
+      - version
+      properties:
+        enabled:
+          type: boolean
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          minimum: 0
     ShopAppearance:
       type: object
       additionalProperties: false
       required:
       - halloweenActive
+      - christmasActive
       - serverTime
       properties:
         halloweenActive:
+          type: boolean
+        christmasActive:
           type: boolean
         serverTime:
           type: string
@@ -2099,7 +2204,7 @@ components:
         nextChangeAt:
           type: [string, 'null']
           format: date-time
-          description: Nearest future start or end boundary for an enabled schedule. Absent or null when disabled or already ended.
+          description: Earliest future start or end boundary across the enabled decoration schedules. Absent or null when no enabled schedule has a future boundary.
     Money:
       type: object
       additionalProperties: false
@@ -3061,6 +3166,9 @@ components:
           type: string
           format: date-time
           description: A pending intent reaches a terminal status before this moment.
+        priceRevision:
+          type: string
+          description: Exact cart line-price revision used to create this intent. Absent on intents issued before revision binding was introduced.
     PaymentOutcomeRequest:
       type: object
       additionalProperties: false

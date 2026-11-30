@@ -11,11 +11,15 @@
         <span aria-current="page" class="breadcrumb is-current">Mobiltelefonok</span>
       </nav>
     }
-    <h1 class="title m-0">Mobiltelefonok</h1>
-    <p class="lede m-0 max-w-prose">
-      Válaszd ki a hozzád illő készüléket a demó kínálatból – minden termék kipróbálható a
-      pénztárig, valódi vásárlás nélkül.
-    </p>
+    @if (facade.query().activePromotion === true) {
+      <h1 class="title m-0">{{ promotionLabels().filter }}</h1>
+    } @else {
+      <h1 class="title m-0">Mobiltelefonok</h1>
+      <p class="lede m-0 max-w-prose">
+        Válaszd ki a hozzád illő készüléket a demó kínálatból – minden termék kipróbálható a
+        pénztárig, valódi vásárlás nélkül.
+      </p>
+    }
   </header>
 
   <div class="layout gap-6">
@@ -55,7 +59,11 @@
         (retryRequested)="onRetry()"
       >
         @for (item of facade.vm().items; track item.variantId) {
-          <app-product-card [eager]="true" [product]="item" />
+          <app-product-card
+            [eager]="true"
+            [offersOnly]="facade.query().activePromotion === true"
+            [product]="item"
+          />
         }
         <app-button
           data-async-empty-action

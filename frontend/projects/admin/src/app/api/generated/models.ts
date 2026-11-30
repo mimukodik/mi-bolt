@@ -20,6 +20,8 @@ export type { AdminSpecRow } from './models/admin-spec-row';
 export type { AdminUser } from './models/admin-user';
 export type { AdminUserCreated } from './models/admin-user-created';
 export type { AdminUserCreateRequest } from './models/admin-user-create-request';
+export type { ChristmasAppearance } from './models/christmas-appearance';
+export type { ChristmasAppearanceInput } from './models/christmas-appearance-input';
 export type { FieldError } from './models/field-error';
 export type { HalloweenAppearance } from './models/halloween-appearance';
 export type { HalloweenAppearanceInput } from './models/halloween-appearance-input';

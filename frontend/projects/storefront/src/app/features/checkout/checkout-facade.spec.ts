@@ -1065,6 +1065,32 @@ describe('payment intents', () => {
     expect(checkout.intentDropped()).toBe('stale');
   });
 
+  it('BOLT-10: a different item price revision drops a paid intent even when the total is unchanged', async () => {
+    const { checkout, id } = await setupPaidCardDraft();
+    const baseline = checkout.session();
+    if (baseline === null) throw new Error('Expected loaded draft');
+    const priceRevision = 'changed-item-prices-same-total';
+    server.use(
+      http.get('*/api/v1/checkout', () =>
+        HttpResponse.json({ ...baseline, priceRevision, priceAcceptanceRequired: true }),
+      ),
+    );
+
+    expect((await checkout.ensureSession(true)).ok).toBe(true);
+    expect(checkout.priceChange()).toMatchObject({
+      shownTotal: baseline.summary.total,
+      currentTotal: baseline.summary.total,
+      revision: priceRevision,
+    });
+    expect(checkout.paymentIntent()).toBeNull();
+    expect(checkoutKeys.activeIntentId()).toBeNull();
+
+    checkout.confirmPriceChange();
+    await checkout.readPaymentIntent(id);
+    expect(checkout.paymentIntent()).toBeNull();
+    expect(checkout.intentDropped()).toBe('stale');
+  });
+
   it('F-31d: a card order refused with 409 PRICE_CHANGED drops the stale intent, so the review can ask for a new payment', async () => {
     const { checkout, id } = await setupPaidCardDraft();
     const cart = TestBed.inject(CartFacade);
@@ -1081,6 +1107,29 @@ describe('payment intents', () => {
     expect(placed.error.code).toBe('PRICE_CHANGED');
     expect(checkout.paymentIntent()).toBeNull();
     expect(checkoutKeys.activeIntentId()).toBeNull();
+  });
+
+  it('BOLT-10: a server price refusal naming the held intent clears it even when checkout still has the same revision', async () => {
+    const { checkout, id } = await setupPaidCardDraft();
+    server.use(
+      http.post('*/api/v1/orders', () =>
+        HttpResponse.json(
+          { ...PRICE_CHANGED_PROBLEM, params: { paymentIntentId: id } },
+          { status: 409, headers: { 'content-type': 'application/problem+json' } },
+        ),
+      ),
+    );
+
+    const placed = await checkout.submitOrder({
+      paymentMethod: 'card',
+      paymentIntentId: id,
+      termsVersion: TERMS_VERSION,
+      acceptedTerms: true,
+    });
+    expect(placed).toMatchObject({ ok: false, error: { code: 'PRICE_CHANGED' } });
+    expect(checkout.paymentIntent()).toBeNull();
+    expect(checkoutKeys.activeIntentId()).toBeNull();
+    expect(checkout.priceChange()?.awaitingConfirmation).toBe(true);
   });
 
   it('F-31e: a 422 PAYMENT_REQUIRED for an intent the facade holds as succeeded drops it', async () => {
@@ -1265,7 +1314,7 @@ describe('payment intents', () => {
     expect(checkout.intentDropped()).toBeNull();
   });
 
-  it('F-31n: the mock refuses an intent that already backs an order, and the facade drops it as refused', async () => {
+  it('F-31n: the facade drops the intent from the previous cart, and the mock still refuses reuse', async () => {
     const { checkout, id } = await setupPaidCardDraft();
     const first = await checkout.submitOrder({
       paymentMethod: 'card',
@@ -1275,14 +1324,16 @@ describe('payment intents', () => {
     });
     expect(first.ok).toBe(true);
 
-    // A fresh app on the same mock and demo session, as F-31g: the
-    // shopper comes back holding the intent the placed order used.
+    // A fresh app on the same demo session has a new cart. The paid
+    // intent can still be read, but its price revision belongs to the old cart.
     TestBed.resetTestingModule();
     configureTestBed();
     const returning = await setupCompleteCardDraft();
     const read = await returning.readPaymentIntent(id);
-    expect(read.ok).toBe(true);
-    expect(returning.paymentIntent()?.status).toBe('succeeded');
+    expect(read).toMatchObject({ ok: true, value: { status: 'succeeded' } });
+    expect(returning.paymentIntent()).toBeNull();
+    expect(checkoutKeys.activeIntentId()).toBeNull();
+    expect(returning.intentDropped()).toBe('stale');
 
     const again = await returning.submitOrder({
       paymentMethod: 'card',
@@ -1296,7 +1347,6 @@ describe('payment intents', () => {
     expect(again.error.code).toBe('PAYMENT_REQUIRED');
     expect(returning.paymentIntent()).toBeNull();
     expect(checkoutKeys.activeIntentId()).toBeNull();
-    expect(returning.intentDropped()).toBe('refused');
   });
 
   it('F-32: a contact or billing write keeps the held intent', async () => {
@@ -1839,5 +1889,34 @@ describe('orders', () => {
     await checkout.ensureSession(true);
     expect(checkout.priceChange()?.shownTotal).toBeNull();
     expect(checkout.priceChange()?.currentTotal).toEqual(current);
+  });
+
+  it('BOLT-10: a previously confirmed revision needs a new confirmation after an intervening revision', async () => {
+    const checkout = TestBed.inject(CheckoutFacade);
+    await seedMoto();
+    await seedCompleteDraft(checkout, 'cash_on_delivery');
+    const baseline = checkout.session();
+    if (baseline === null) throw new Error('Expected loaded draft');
+    let priceRevision = 'price-revision-one';
+    server.use(
+      http.get('*/api/v1/checkout', () =>
+        HttpResponse.json({ ...baseline, priceRevision, priceAcceptanceRequired: true }),
+      ),
+    );
+
+    await checkout.ensureSession(true);
+    expect(checkout.priceChange()?.revision).toBe(priceRevision);
+    checkout.confirmPriceChange();
+    await checkout.ensureSession(true);
+    expect(checkout.priceChange()).toBeNull();
+
+    priceRevision = 'price-revision-two';
+    await checkout.ensureSession(true);
+    expect(checkout.priceChange()?.revision).toBe(priceRevision);
+
+    priceRevision = 'price-revision-one';
+    await checkout.ensureSession(true);
+    expect(checkout.priceChange()?.revision).toBe(priceRevision);
+    expect(checkout.priceChange()?.currentTotal).toEqual(baseline.summary.total);
   });
 });

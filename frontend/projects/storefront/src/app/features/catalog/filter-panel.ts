@@ -1,4 +1,5 @@
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { SHOP_PROMOTION_LABELS } from '../../shared/shell/promotion-labels';
 
 import type { CatalogQuery, Sort } from './catalog-query';
 import { ALLOWED_STORAGE_GB, SORT_MODES, isStorageBucket } from './catalog-query';
@@ -108,6 +109,7 @@ function keepDraftUnlessAppliedChanged(
   styleUrl: './filter-panel.scss',
 })
 export class FilterPanel {
+  protected readonly promotionLabels = inject(SHOP_PROMOTION_LABELS);
   /** The current query reflected by the controls. */
   readonly value = input.required<CatalogQuery>();
 

@@ -122,7 +122,11 @@ function capture(request: Request, bodyText: string): void {
 const handlers = [
   http.get(`${BASE_URL}/shop-appearance`, ({ request }) => {
     capture(request, '');
-    return HttpResponse.json({ halloweenActive: false, serverTime: '2026-10-10T12:00:00Z' });
+    return HttpResponse.json({
+      halloweenActive: false,
+      christmasActive: false,
+      serverTime: '2026-10-10T12:00:00Z',
+    });
   }),
   http.get(`${BASE_URL}/products`, ({ request }) => {
     capture(request, '');

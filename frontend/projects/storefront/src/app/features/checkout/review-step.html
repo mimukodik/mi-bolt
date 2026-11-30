@@ -173,7 +173,9 @@
               >
                 <div class="line-body">
                   @if (line.promotional) {
-                    <span class="halloween-sale-badge">🎃 Halloweeni ajánlat</span>
+                    <span class="sale-badge halloween-sale-badge">{{
+                      promotionLabels().badge
+                    }}</span>
                   }
                   <p
                     class="line-name m-0 [font-weight:var(--weight-medium)] text-(color:--color-text-primary)"

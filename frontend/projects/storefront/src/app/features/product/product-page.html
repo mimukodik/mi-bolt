@@ -74,7 +74,7 @@
           <div class="buy flex flex-col min-w-0">
             <div class="buy-box">
               @if (selectedVariant()?.priceMetadata?.activePromotion === true) {
-                <span class="halloween-sale-badge">🎃 Halloweeni ajánlat</span>
+                <span class="sale-badge halloween-sale-badge">{{ promotionLabels().badge }}</span>
               }
               @if (stockMessage()) {
                 <p

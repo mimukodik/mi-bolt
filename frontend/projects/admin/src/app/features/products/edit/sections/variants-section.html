@@ -41,7 +41,7 @@
             <mat-label>Akciós ár</mat-label>
             <input matInput type="number" [formField]="variant.salePriceHuf" />
             <span matTextSuffix>Ft</span>
-            <mat-hint>Üresen nincs kedvezmény.</mat-hint>
+            <mat-hint>Ha üres, az alapár érvényes.</mat-hint>
             <mat-error>{{ variant.salePriceHuf().errors()[0]?.message }}</mat-error>
           </mat-form-field>
           <mat-form-field class="min-w-0 w-full" subscriptSizing="dynamic">

@@ -737,7 +737,7 @@ function buildHappyPathFixture(op: OperationDescriptor, spec: OpenApiSpec): unkn
   const schemas = (spec.components?.schemas ?? {}) as Record<string, Record<string, unknown>>;
   switch (op.operationId) {
     case 'getShopAppearance': {
-      return { halloweenActive: false, serverTime: '2026-10-10T12:00:00Z' };
+      return { halloweenActive: false, christmasActive: false, serverTime: '2026-10-10T12:00:00Z' };
     }
     case 'listProducts': {
       // ProductPage (contracts/commerce/openapi.yaml:1419-1452) requires

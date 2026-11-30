@@ -3,6 +3,10 @@
   height: 100%;
 }
 
+:host([hidden]) {
+  display: none;
+}
+
 .card {
   height: 100%;
   padding: var(--space-4);

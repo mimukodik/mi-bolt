@@ -1,4 +1,31 @@
-<app-hero data-testid="hero" [subtitle]="heroSubtitle" [title]="heroTitle" />
+@if (campaign.active()) {
+  @defer (on immediate) {
+    <app-christmas-hero [offersAvailable]="campaign.offers().length > 0" />
+  }
+  @if (campaign.offers().length > 0) {
+    <section aria-labelledby="christmas-offers-title" class="christmas-offers">
+      <div class="christmas-offers-heading">
+        <div>
+          <h2 id="christmas-offers-title">Karácsonyi kirakatok</h2>
+          <p>Akciós árak szín és tárhely szerint.</p>
+        </div>
+        <a routerLink="/telefonok" [queryParams]="{ activePromotion: true }">
+          Összes ajánlat <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div class="christmas-offers-grid">
+        @for (item of campaign.offers().slice(0, 3); track item.variantId) {
+          <app-product-card [offersOnly]="true" [product]="item" />
+        }
+      </div>
+      <svg aria-hidden="true" class="christmas-aisle-crest" focusable="false" viewBox="0 0 480 42">
+        <use href="#christmas-aisle" />
+      </svg>
+    </section>
+  }
+} @else {
+  <app-hero data-testid="hero" [subtitle]="heroSubtitle" [title]="heroTitle" />
+}
 <app-featured-products
   data-testid="featured"
   [state]="featured()"

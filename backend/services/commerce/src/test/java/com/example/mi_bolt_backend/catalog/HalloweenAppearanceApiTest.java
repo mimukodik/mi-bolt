@@ -42,7 +42,8 @@ class HalloweenAppearanceApiTest {
 				.andExpect(jsonPath("$.startsAt").doesNotExist()).andExpect(jsonPath("$.endsAt").doesNotExist());
 		mockMvc.perform(get("/shop-appearance")).andExpect(status().isOk()).andExpect(validAgainstContract())
 				.andExpect(header().string("Cache-Control", "no-store"))
-				.andExpect(jsonPath("$.serverTime").isString()).andExpect(jsonPath("$.halloweenActive").value(false));
+				.andExpect(jsonPath("$.serverTime").isString()).andExpect(jsonPath("$.halloweenActive").value(false))
+				.andExpect(jsonPath("$.christmasActive").value(false)).andExpect(jsonPath("$.nextChangeAt").doesNotExist());
 	}
 
 	@Test
@@ -105,7 +106,7 @@ class HalloweenAppearanceApiTest {
 		mockMvc.perform(get("/products").param("activePromotion", "true")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.items").isEmpty());
 		mockMvc.perform(get("/shop-appearance")).andExpect(status().isOk()).andExpect(validAgainstContract())
-				.andExpect(jsonPath("$.halloweenActive").value(true))
+				.andExpect(jsonPath("$.halloweenActive").value(true)).andExpect(jsonPath("$.christmasActive").value(false))
 				.andExpect(jsonPath("$.nextChangeAt").value("2099-01-01T00:00:00Z"));
 	}
 

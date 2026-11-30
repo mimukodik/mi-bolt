@@ -16,6 +16,8 @@ import { MobileDrawer } from './mobile-drawer';
 import { StatusMessage } from '../../shared/ui/status-message/status-message';
 import { isHTMLInputElement } from '../../shared/utils/event-target';
 
+import { CHRISTMAS_CAMPAIGN } from '../../shared/shell/christmas-campaign';
+
 /**
  * Variant of the global header rendered by `AppShell`.
  *
@@ -43,6 +45,11 @@ const STANDARD_LINKS: readonly NavLink[] = [{ label: 'Mobiltelefonok', routerLin
   styleUrl: './header-nav.scss',
 })
 export class HeaderNav {
+  protected readonly campaign = inject(CHRISTMAS_CAMPAIGN);
+  protected readonly christmasOffersAvailable = computed(
+    () => this.campaign.active() && this.campaign.offers().length > 0,
+  );
+
   /** Variant decides which chrome the header exposes. */
   readonly variant = input<HeaderVariant>('marketing');
 

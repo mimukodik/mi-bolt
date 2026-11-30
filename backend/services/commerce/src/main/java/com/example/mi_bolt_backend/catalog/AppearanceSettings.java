@@ -8,12 +8,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
-/** Persisted singleton decoration settings; product promotions never write this row. */
+/** One row per decoration. The Halloween table name is retained for schema compatibility. */
 @Entity
 @Table(name = "halloween_appearance")
-public class HalloweenAppearanceSettings {
+public class AppearanceSettings {
 	@Id
-	private Long id = 1L;
+	private Long id;
 	@Column(nullable = false)
 	private boolean enabled;
 	@Column(name = "starts_at")
@@ -23,13 +23,17 @@ public class HalloweenAppearanceSettings {
 	@Version
 	@Column(nullable = false)
 	private long version;
+	@Column(name = "operator_managed", nullable = false)
+	private boolean operatorManaged;
 
 	public boolean isEnabled() { return enabled; }
 	public OffsetDateTime getStartsAt() { return startsAt; }
 	public OffsetDateTime getEndsAt() { return endsAt; }
 	public long getVersion() { return version; }
+	public boolean isOperatorManaged() { return operatorManaged; }
 
 	public void replace(boolean enabled, OffsetDateTime startsAt, OffsetDateTime endsAt) {
+		this.operatorManaged = true;
 		this.enabled = enabled;
 		this.startsAt = startsAt;
 		this.endsAt = endsAt;

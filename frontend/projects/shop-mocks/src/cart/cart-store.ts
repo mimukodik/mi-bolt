@@ -343,9 +343,6 @@ export class CartStore {
    * a quantity above the new `maxQuantity` is clamped with a
    * `QUANTITY_REDUCED` notice. Every notice names its product
    * (`productName`) when the catalogue still resolves the variant.
-   * Reconcile never emits `PRICE_CHANGED`
-   * because the catalogue is static in this phase.
-   *
    * `bumpForMutation` distinguishes the two paths that reach this
    * method: a mutation (`add`, `setQuantity`, `remove`, `clear`) bumps
    * the version once whether reconcile fires or not; a `get` only
@@ -365,6 +362,7 @@ export class CartStore {
     const kept: CartItem[] = [];
     const nextLines: StoredLine[] = [];
     let changed = false;
+    let priceAcceptanceRequired = false;
     for (const line of cart.lines) {
       const hit = this.lookup(line.variantId);
       if (hit === undefined || hit.variant.maxQuantity === 0) {
@@ -391,8 +389,17 @@ export class CartStore {
         line.quantity = cap;
         changed = true;
       }
-      line.acceptedUnitPrice ??= hit.variant.price.amount;
-      if (line.acceptedUnitPrice !== hit.variant.price.amount) cart.priceAcceptanceRequired = true;
+      const currentPrice = hit.variant.price.amount;
+      line.acceptedUnitPrice ??= currentPrice;
+      if (line.acceptedUnitPrice !== currentPrice) {
+        priceAcceptanceRequired = true;
+        notices.push({
+          code: 'PRICE_CHANGED',
+          variantId: line.variantId,
+          productName: hit.product.name,
+          params: { from: line.acceptedUnitPrice, to: currentPrice },
+        });
+      }
       kept.push(toCartItem(hit, line.quantity));
       nextLines.push(line);
     }
@@ -404,11 +411,11 @@ export class CartStore {
       })),
     );
     if (cart.priceFingerprint !== fingerprint) {
-      if (cart.priceFingerprint !== undefined && cart.priceAcceptanceRequired === true)
-        changed = true;
+      if (cart.priceFingerprint !== undefined) changed = true;
       cart.priceFingerprint = fingerprint;
       cart.priceRevision = this.options.ids.uuid();
     }
+    cart.priceAcceptanceRequired = priceAcceptanceRequired;
     if (changed) {
       cart.lines = nextLines;
     }
@@ -432,7 +439,7 @@ export class CartStore {
       expiresAt: cart.expiresAt,
       notices,
       priceRevision: cart.priceRevision,
-      priceAcceptanceRequired: cart.priceAcceptanceRequired === true,
+      priceAcceptanceRequired: cart.priceAcceptanceRequired,
       serverTime: this.options.clock.now(),
       nextPriceChangeAt: kept
         .map((item) => item.priceMetadata?.nextPriceChangeAt)

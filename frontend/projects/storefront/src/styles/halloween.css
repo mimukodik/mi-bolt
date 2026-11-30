@@ -1226,21 +1226,22 @@
   font-size: 9px;
   line-height: 11px;
 }
-.halloween-sale-badge {
-  display: none;
-}
-.halloween .halloween-sale-badge {
+.sale-badge {
   display: inline-flex;
   align-self: flex-start;
   width: fit-content;
   padding: 4px 10px;
   border-radius: var(--radius-badge);
-  background: var(--pm-badge-bg);
-  color: var(--pm-badge-fg);
+  background: var(--color-primary);
+  color: var(--color-highlight);
   font-family: var(--font-mono);
   font-weight: var(--weight-semibold);
   font-size: 12px;
   line-height: 16px;
+}
+.halloween .halloween-sale-badge {
+  background: var(--pm-badge-bg);
+  color: var(--pm-badge-fg);
 }
 .halloween app-price-block .root.promotional :is(.amount, .currency, .promotion-copy) {
   color: var(--pm-price);

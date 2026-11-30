@@ -909,17 +909,18 @@ describe('ReviewPage drives the recovery controls', () => {
   it('RP-22 going back to the payment uses the intent redirect url and does nothing without an intent', async () => {
     const h = harness();
     const checkout = TestBed.inject(CheckoutFacade);
+    await h.fixture.whenStable();
     writableOf<PaymentIntent | null>(checkout, 'paymentIntentWritable').set({
       id: 'pi-1',
       status: 'requires_action',
       amount: { amount: 89990, currency: 'HUF' },
+      priceRevision: checkout.session()?.priceRevision,
       createdAt: '2026-09-20T10:00:00.000Z',
       expiresAt: '2026-09-20T10:15:00.000Z',
       redirectUrl: '/demo-fizetes/pi-1',
       returnUrl: '/penztar/ellenorzes',
     });
 
-    await h.fixture.whenStable();
     h.fixture.componentInstance.onBackToPayment();
 
     expect(h.assignSpy).toHaveBeenCalledTimes(1);
@@ -948,6 +949,7 @@ describe('ReviewPage drives the recovery controls', () => {
       id: 'pi-1',
       status: 'requires_action',
       amount: { amount: 89990, currency: 'HUF' },
+      priceRevision: checkout.session()?.priceRevision,
       createdAt: '2026-09-20T10:00:00.000Z',
       expiresAt: '2026-09-20T10:15:00.000Z',
       redirectUrl: '/demo-fizetes/pi-1',

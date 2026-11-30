@@ -12,28 +12,40 @@
       <mat-hint>{{ field().text().value().length }} / 280</mat-hint>
       <mat-error>{{ field().text().errors()[0]?.message }}</mat-error>
     </mat-form-field>
-    <p class="m-0">Időzóna: UTC (világidő). A beírt időpontok UTC-ben kerülnek mentésre.</p>
-    <div class="flex flex-wrap gap-3">
-      <mat-form-field class="min-w-0 flex-1" subscriptSizing="dynamic">
+    <p class="m-0">
+      Add meg az időpontokat UTC-ben. Tört másodperc is megadható. Az akció a kezdés pillanatától
+      él, és a lejárat pillanatában véget ér.
+    </p>
+    <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+      <mat-form-field class="min-w-0 w-full" subscriptSizing="dynamic">
         <mat-label>Kezdés (UTC)</mat-label>
         <input
           matInput
-          placeholder="2026-10-30T18:00:00"
+          placeholder="ÉÉÉÉ-HH-NNTóó:pp:mm"
           type="text"
           [formField]="field().startsAt"
         />
-        <mat-hint>ÉÉÉÉ-HH-NNTóó:pp:mm; tört másodperc is megadható.</mat-hint>
+        @if (budapestStart(); as localStart) {
+          <mat-hint>
+            Budapest ·
+            <time [attr.datetime]="`${field().startsAt().value()}Z`">{{ localStart }}</time>
+          </mat-hint>
+        }
         <mat-error>{{ field().startsAt().errors()[0]?.message }}</mat-error>
       </mat-form-field>
-      <mat-form-field class="min-w-0 flex-1" subscriptSizing="dynamic">
+      <mat-form-field class="min-w-0 w-full" subscriptSizing="dynamic">
         <mat-label>Lejárat (UTC)</mat-label>
         <input
           matInput
-          placeholder="2026-10-30T18:00:00"
+          placeholder="ÉÉÉÉ-HH-NNTóó:pp:mm"
           type="text"
           [formField]="field().endsAt"
         />
-        <mat-hint>ÉÉÉÉ-HH-NNTóó:pp:mm; tört másodperc is megadható.</mat-hint>
+        @if (budapestEnd(); as localEnd) {
+          <mat-hint>
+            Budapest · <time [attr.datetime]="`${field().endsAt().value()}Z`">{{ localEnd }}</time>
+          </mat-hint>
+        }
         <mat-error>{{ field().endsAt().errors()[0]?.message }}</mat-error>
       </mat-form-field>
     </div>

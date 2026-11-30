@@ -728,6 +728,6 @@ class OrderServiceTest {
 
 	private OrderData.IntentView intentView(String status, long amount) {
 		return new OrderData.IntentView("pi-1", status, amount,
-				"/demo-fizetes/pi-1", "/penztar?paymentIntentId=pi-1", now, now.plusMinutes(30));
+				"/demo-fizetes/pi-1", "/penztar?paymentIntentId=pi-1", now, now.plusMinutes(30), null);
 	}
 }

@@ -65,7 +65,7 @@ class OrderRepositoryTest {
 				"/demo-fizetes/pi-test-1",
 				"/penztar?paymentIntentId=pi-test-1",
 				now,
-				now.plusMinutes(30)));
+				now.plusMinutes(30), null));
 
 		ShopOrder order = new ShopOrder(
 				"DEMO-000001",

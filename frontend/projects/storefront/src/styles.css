@@ -1,6 +1,7 @@
 /* Storefront palette, type and shape. See frontend/docs/design/general-mimukodik. */
 @import 'tailwindcss';
 @import './styles/halloween.css';
+@import './styles/christmas.css';
 
 @theme static {
   --color-primary: #23221c;

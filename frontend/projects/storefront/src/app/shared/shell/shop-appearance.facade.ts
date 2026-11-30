@@ -11,7 +11,11 @@ export class ShopAppearanceFacade {
   private readonly api = inject(Api);
   private readonly load = new Subject<void>();
   private readonly active = signal(false);
+  private readonly christmas = signal(false);
+  private readonly paused = signal(false);
   readonly halloweenActive = this.active.asReadonly();
+  readonly christmasActive = this.christmas.asReadonly();
+  readonly motionPaused = this.paused.asReadonly();
   private readonly refresh = new PriceRefresh(inject(DestroyRef), () => {
     this.load.next();
   });
@@ -24,6 +28,7 @@ export class ShopAppearanceFacade {
             tap({
               error: () => {
                 this.active.set(false);
+                this.christmas.set(false);
               },
             }),
             retry({ delay: 30_000 }),
@@ -33,6 +38,7 @@ export class ShopAppearanceFacade {
       )
       .subscribe((appearance) => {
         this.active.set(appearance.halloweenActive);
+        this.christmas.set(appearance.christmasActive);
         // Also discover admin edits while a tab stays open with no scheduled boundary.
         const pollAt = Date.parse(appearance.serverTime) + 30_000;
         const boundary = Date.parse(appearance.nextChangeAt ?? '');
@@ -40,5 +46,9 @@ export class ShopAppearanceFacade {
         this.refresh.schedule(appearance.serverTime, new Date(next).toISOString());
       });
     this.load.next();
+  }
+
+  toggleMotion(): void {
+    this.paused.update((paused) => !paused);
   }
 }

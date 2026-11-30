@@ -93,6 +93,20 @@ mise run backend               # or: mise run backend:docker
 `../tools/catalog-import`
 (docs/decisions/0005-yettel-catalog-import-script.md).
 
+## Christmas storefront window
+
+Use **Karácsonyi megjelenés** in MiBolt Admin to enable, schedule or disable the
+Christmas theme. The start is inclusive and the end is exclusive. The
+active-offer strip and showcase also require active variants configured in the
+product editor.
+
+Before the first admin save, the theme defaults to disabled and can be
+configured with `MIBOLT_APPEARANCE_CHRISTMAS_ENABLED`,
+`MIBOLT_APPEARANCE_CHRISTMAS_STARTS_AT` and `MIBOLT_APPEARANCE_CHRISTMAS_ENDS_AT`.
+Supply both timestamps with explicit UTC offsets when enabled. Compose reads
+these variables from `deploy/.env`. The chart exposes the same defaults through
+`commerce.christmas`. The saved admin schedule takes precedence.
+
 ## 🧪 Tests and quality gates
 
 ```bash

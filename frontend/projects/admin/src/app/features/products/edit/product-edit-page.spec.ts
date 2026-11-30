@@ -174,7 +174,8 @@ describe('ProductEditPage', () => {
     TestBed.resetTestingModule();
   });
 
-  it('1: edit mode renders product 1, no spinner, Mentés enabled, slug read-only', async () => {
+  // The first route render initializes TestBed, Material, and the mock HTTP path together.
+  it('1: renders the editor on first load', { timeout: 15_000 }, async () => {
     const db = signedIn();
     const product = seededProduct(db, 1);
 
@@ -298,6 +299,70 @@ describe('ProductEditPage', () => {
     expect(snackBarText()).toBe('Mentve');
     expect(db.products.get(1)?.version).toBe(product.version + 1);
     expect(metaTexts(harness)[2]).toBe(String(product.version + 1));
+  });
+
+  it('saves the promotion window as UTC and reads it back in Budapest time', async () => {
+    const db = signedIn();
+    const product = seededProduct(db, 5);
+    const { harness, page } = await navigate('/termekek/5');
+    await harness.fixture.whenStable();
+
+    const startsAt = '2026-12-03T23:00:00.123456789';
+    const endsAt = '2026-12-06T23:00:00';
+    const salePriceHuf = Math.floor(product.variants[0].price.amount / 2);
+    page.form.promotion().value.set({ enabled: true, text: 'Teszt promóció', startsAt, endsAt });
+    page.form.variants[0].salePriceHuf().value.set(salePriceHuf);
+    page.form.variants[1].salePriceHuf().value.set(null);
+    await harness.fixture.whenStable();
+    saveButton(harness).click();
+    await harness.fixture.whenStable();
+
+    const saved = seededProduct(db, 5);
+    expect(saved.promotion).toMatchObject({
+      enabled: true,
+      text: 'Teszt promóció',
+      startsAt: `${startsAt}Z`,
+      endsAt: `${endsAt}Z`,
+    });
+    expect(saved.variants[0].salePriceHuf).toBe(salePriceHuf);
+    expect(saved.variants[1].salePriceHuf).toBeUndefined();
+    expect(saved.variants[1].price).toEqual(product.variants[1].price);
+
+    await harness.navigateByUrl('/termekek');
+    await harness.navigateByUrl('/termekek/5');
+    await harness.fixture.whenStable();
+
+    const times = root(harness).querySelectorAll('adm-promotion-section time');
+    expect(Array.from(times, (time) => time.textContent.trim())).toEqual([
+      '2026. 12. 04. 00:00:00,123456789 GMT+1',
+      '2026. 12. 07. 00:00:00 GMT+1',
+    ]);
+    expect(Array.from(times, (time) => time.getAttribute('datetime'))).toEqual([
+      `${startsAt}Z`,
+      `${endsAt}Z`,
+    ]);
+  });
+
+  it('shows distinct Budapest offsets at the fall clock change and hides malformed dates', async () => {
+    signedIn();
+    const { harness, page } = await navigate('/termekek/1');
+    await harness.fixture.whenStable();
+
+    page.form.promotion.startsAt().value.set('2026-10-25T00:30:00');
+    page.form.promotion.endsAt().value.set('2026-10-25T01:30:00');
+    await harness.fixture.whenStable();
+
+    const times = (): string[] =>
+      Array.from(root(harness).querySelectorAll('adm-promotion-section time'), (time) =>
+        time.textContent.trim(),
+      );
+    expect(times()).toEqual(['2026. 10. 25. 02:30:00 GMT+2', '2026. 10. 25. 02:30:00 GMT+1']);
+
+    page.form.promotion.startsAt().value.set('2026-02-30T12:00:00');
+    await harness.fixture.whenStable();
+
+    expect(times()).toEqual(['2026. 10. 25. 02:30:00 GMT+1']);
+    expect(page.form.promotion.startsAt().invalid()).toBe(true);
   });
 
   it('6: a save conflict preserves the edit after comparison', async () => {

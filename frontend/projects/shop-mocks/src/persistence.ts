@@ -511,6 +511,7 @@ function isValidPaymentIntent(value: unknown): value is PaymentIntent {
     return false;
   }
   if (!isValidMoney(v['amount'])) return false;
+  if (v['priceRevision'] !== undefined && typeof v['priceRevision'] !== 'string') return false;
   const allowed = new Set([
     'id',
     'createdAt',
@@ -519,6 +520,7 @@ function isValidPaymentIntent(value: unknown): value is PaymentIntent {
     'returnUrl',
     'status',
     'amount',
+    'priceRevision',
   ]);
   for (const key of Object.keys(v)) if (!allowed.has(key)) return false;
   return true;

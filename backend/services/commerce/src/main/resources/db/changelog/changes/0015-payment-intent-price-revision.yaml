@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0015-payment-intent-price-revision
+      author: mibolt
+      comment: Bind new intents to the exact cart price revision while retaining existing intent and receipt records.
+      changes:
+        - addColumn:
+            tableName: payment_intent
+            columns:
+              - column:
+                  name: price_revision
+                  type: varchar(64)

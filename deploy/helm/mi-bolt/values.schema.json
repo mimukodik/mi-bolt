@@ -28,7 +28,15 @@
         { "$ref": "#/$defs/app" },
         { "type": "object", "required": ["existingSecret", "replicas"], "properties": {
           "existingSecret": { "$ref": "#/$defs/dnsLabel" },
-          "replicas": { "const": 1 }
+          "replicas": { "const": 1 },
+          "christmas": {
+            "type": "object",
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "startsAt": { "type": "string" },
+              "endsAt": { "type": "string" }
+            }
+          }
         } }
       ]
     },

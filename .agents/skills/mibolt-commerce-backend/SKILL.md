@@ -74,7 +74,7 @@ API answers on port 8080 under `/api/v1` (`backend/README.md`, "The service answ
 |---|---|
 | `admin` | `catalog`: admin product reads and writes, media upload; `security`: the two filter chains, CSRF, the live-admin check; `user`: sign-in, admin users, first-admin bootstrap, password policy |
 | `cart` | the cart and its lines, reconciliation, the shared version check |
-| `catalog` | the catalogue read model, facets and sort, media serving, the startup loader and independent Halloween decoration settings |
+| `catalog` | the catalogue read model, facets and sort, media serving, the startup loader and independent campaign decoration settings |
 | `checkout` | the draft, delivery and payment options, fees, the summary |
 | `demo` | the demo gate: filter, sign-in, demo-user bootstrap |
 | `order` | orders, payment intents, idempotency records |
@@ -166,13 +166,13 @@ no line there; its default is in the loader (see
 Name environment variables, never their values: several defaults are
 passwords.
 
-**Independent decoration settings.** `HalloweenAppearanceService` owns the
-Halloween singleton and its enabled start/end interval, independent of product
-promotions. The public demo-gated shop appearance response contains serverTime
+**Independent decoration settings.** `AppearanceService` owns separate Halloween
+and Christmas rows and enabled start/end intervals, independent of product
+promotions. Christmas uses the deployment schedule until the first successful
+admin save. The public demo-gated shop appearance response contains serverTime
 and the nearest future start/end boundary, with no-store cache control.
 Admin settings retain existing session/CSRF security, ETag/If-Match and atomic
-validation. The additive table starts disabled without dates. Source:
-`backend/docs/decisions/0025-independent-halloween-appearance.md` ("Decision").
+validation. See `backend/services/commerce/src/main/java/com/example/mi_bolt_backend/catalog/AppearanceService.java` ("public Snapshot read").
 
 ## 3. Where to start
 

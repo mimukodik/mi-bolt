@@ -1,5 +1,34 @@
 <app-demo-notice [persistenceMode]="persistenceMode" [snapshotDiscard]="snapshotDiscard" />
-<app-promotion-strip />
+@if (!showChristmas()) {
+  <app-promotion-strip />
+}
 <app-header-nav [variant]="variant()" />
+@if (showChristmas()) {
+  <app-promotion-strip />
+  @defer (on immediate) {
+    <app-christmas-scenery />
+  }
+  @if (variant() !== 'marketing') {
+    <div class="christmas-shop-sign">
+      <svg aria-hidden="true" focusable="false" preserveAspectRatio="none" viewBox="0 0 1440 104">
+        <use href="#christmas-garland" />
+      </svg>
+      <a routerLink="/">Karácsonyi korzó</a>
+    </div>
+  }
+}
 <ng-content />
-<app-footer-nav [compact]="compact()" (demoInfoRequested)="onDemoInfo()" />
+<app-footer-nav [compact]="compact()" (demoInfoRequested)="onDemoInfo()">
+  @if (showChristmas()) {
+    <button
+      aria-label="Karácsonyi mozgás szüneteltetése"
+      class="christmas-motion"
+      type="button"
+      [attr.aria-pressed]="motionPaused()"
+      (click)="toggleMotion()"
+    >
+      <span aria-hidden="true">{{ motionPaused() ? '▶' : 'Ⅱ' }}</span>
+      {{ motionPaused() ? 'Mozgás indítása' : 'Mozgás szüneteltetése' }}
+    </button>
+  }
+</app-footer-nav>
