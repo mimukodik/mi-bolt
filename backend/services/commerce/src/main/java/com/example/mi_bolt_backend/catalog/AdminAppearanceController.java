@@ -1,5 +1,9 @@
 package com.example.mi_bolt_backend.catalog;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,8 +55,19 @@ public class AdminAppearanceController implements AdminCampaignSettingsApi {
 
 	private static ResponseEntity<ChristmasAppearance> christmasResponse(Snapshot snapshot) {
 		Schedule schedule = snapshot.schedule();
+		OffsetDateTime startsAt = editorTime(schedule.startsAt());
+		OffsetDateTime endsAt = editorTime(schedule.endsAt());
+		// A legacy window shorter than the storage precision may have no editable date pair.
+		if (startsAt != null && startsAt.equals(endsAt)) {
+			startsAt = null;
+			endsAt = null;
+		}
 		return response(new ChristmasAppearance(schedule.enabled(), snapshot.version())
-				.startsAt(schedule.startsAt()).endsAt(schedule.endsAt()), snapshot.version());
+				.startsAt(startsAt).endsAt(endsAt), snapshot.version());
+	}
+
+	private static OffsetDateTime editorTime(OffsetDateTime value) {
+		return value == null ? null : value.withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
 	}
 
 	private static <T> ResponseEntity<T> response(T settings, long version) {

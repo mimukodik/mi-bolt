@@ -1,6 +1,7 @@
 package com.example.mi_bolt_backend.catalog;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +55,8 @@ public class AppearanceService {
 			@Value("${mibolt.appearance.christmas.ends-at}") String christmasEndsAt) {
 		this.repository = repository;
 		this.christmasDefault = christmasEnabled
-				? new Schedule(true, OffsetDateTime.parse(christmasStartsAt), OffsetDateTime.parse(christmasEndsAt))
+				? new Schedule(true, OffsetDateTime.parse(christmasStartsAt).withOffsetSameInstant(ZoneOffset.UTC),
+							OffsetDateTime.parse(christmasEndsAt).withOffsetSameInstant(ZoneOffset.UTC))
 				: new Schedule(false, null, null);
 		if (christmasEnabled && !christmasDefault.valid()) {
 			throw new IllegalArgumentException("Christmas appearance must end after it starts");

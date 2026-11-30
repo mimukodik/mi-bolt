@@ -30,12 +30,14 @@ import jakarta.persistence.EntityManager;
 @TestPropertySource(properties = {
 		"spring.datasource.url=jdbc:h2:mem:shop-appearance;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
 		"MIBOLT_APPEARANCE_CHRISTMAS_ENABLED=true",
-		"MIBOLT_APPEARANCE_CHRISTMAS_STARTS_AT=2026-12-10T18:00:00Z",
-		"MIBOLT_APPEARANCE_CHRISTMAS_ENDS_AT=2026-12-26T08:00:00Z"
+		"MIBOLT_APPEARANCE_CHRISTMAS_STARTS_AT=2026-12-10T19:00:15.123456789+01:00:15",
+		"MIBOLT_APPEARANCE_CHRISTMAS_ENDS_AT=2026-12-26T08:00:00.987654321Z"
 })
 class ShopAppearanceApiTest {
-	private static final String CHRISTMAS_START = "2026-12-10T18:00:00Z";
-	private static final String CHRISTMAS_END = "2026-12-26T08:00:00Z";
+	private static final String CHRISTMAS_START = "2026-12-10T18:00:00.123456789Z";
+	private static final String CHRISTMAS_END = "2026-12-26T08:00:00.987654321Z";
+	private static final String EDITABLE_START = "2026-12-10T18:00:00.123456Z";
+	private static final String EDITABLE_END = "2026-12-26T08:00:00.987654Z";
 	private static final String HALLOWEEN_END = "2026-12-15T18:00:00Z";
 	private static final String CHRISTMAS_ADMIN = "/admin/christmas-appearance";
 
@@ -92,7 +94,8 @@ class ShopAppearanceApiTest {
 		mockMvc.perform(get(CHRISTMAS_ADMIN)).andExpect(status().isUnauthorized());
 		mockMvc.perform(get(CHRISTMAS_ADMIN).with(signed)).andExpect(status().isOk())
 				.andExpect(validAgainstContract()).andExpect(header().string("ETag", "\"0\""))
-				.andExpect(jsonPath("$.startsAt").value(CHRISTMAS_START));
+				.andExpect(jsonPath("$.startsAt").value(EDITABLE_START))
+					.andExpect(jsonPath("$.endsAt").value(EDITABLE_END));
 		mockMvc.perform(put(CHRISTMAS_ADMIN).with(signed).header("If-Match", "\"0\"")
 				.contentType(MediaType.APPLICATION_JSON).content("""
 						{"enabled":true,"startsAt":"2026-12-04T18:00:00+01:00","endsAt":"2026-12-26T00:00:00+01:00"}
@@ -127,8 +130,13 @@ class ShopAppearanceApiTest {
 				.andExpect(status().isUnprocessableContent()).andExpect(validAgainstContract());
 		expectAppearance(false, true, CHRISTMAS_END);
 		mockMvc.perform(put(CHRISTMAS_ADMIN).with(signed).header("If-Match", "\"0\"")
-				.contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}"))
-				.andExpect(status().isOk()).andExpect(header().string("ETag", "\"1\""));
+					.contentType(MediaType.APPLICATION_JSON).content("""
+							{"enabled":false,"startsAt":"%s","endsAt":"%s"}
+							""".formatted(EDITABLE_START, EDITABLE_END)))
+					.andExpect(status().isOk()).andExpect(header().string("ETag", "\"1\""))
+					.andExpect(jsonPath("$.enabled").value(false))
+					.andExpect(jsonPath("$.startsAt").value(EDITABLE_START))
+					.andExpect(jsonPath("$.endsAt").value(EDITABLE_END));
 		entityManager.clear();
 		expectAppearance(false, false, null);
 	}
